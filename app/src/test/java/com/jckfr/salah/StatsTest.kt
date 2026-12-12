@@ -28,4 +28,12 @@ class StatsTest {
         val log = mapOf(day(10) to full, day(12) to full, day(13) to full)
         assertEquals(0 to 2, Stats.streaks(log, today))
     }
+
+    @Test fun widgetLastSevenDaysExcludesToday() {
+        val days = PrayerWidget.lastSevenDays(today)
+        assertEquals(7, days.size)
+        assertEquals(today.minusDays(7), days.first())
+        assertEquals(today.minusDays(1), days.last())
+        assertEquals(false, today in days)
+    }
 }

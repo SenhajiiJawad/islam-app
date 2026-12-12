@@ -46,6 +46,8 @@ class PrayerWidget : AppWidgetProvider() {
             return mgr.isRequestPinAppWidgetSupported && mgr.requestPinAppWidget(ComponentName(ctx, PrayerWidget::class.java), preview, null)
         }
 
+        fun lastSevenDays(today: LocalDate): List<LocalDate> = (7 downTo 1).map { today.minusDays(it.toLong()) }
+
         fun views(context: Context): RemoteViews {
             val ctx = context.localized()
             val p = Prefs(ctx)
@@ -78,10 +80,11 @@ class PrayerWidget : AppWidgetProvider() {
                 v.setInt(DOTS[i], "setImageAlpha", if (todayLog[i] == St.NONE) 70 else 255)
             }
 
-            // Last seven days, oldest first: gold for a full day, otherwise cream that fills in with each prayer.
+            // Last seven completed days before today, oldest first: gold for a full day, otherwise cream that fills in with each prayer.
             v.setTextViewText(R.id.w_week, ctx.getString(R.string.widget_week))
+            val days = lastSevenDays(today)
             for (d in 0..6) {
-                val n = log[today.minusDays((6 - d).toLong())]?.count(Stats::prayed) ?: 0
+                val n = log[days[d]]?.count(Stats::prayed) ?: 0
                 v.setInt(DAYS[d], "setColorFilter", if (n == 5) 0xFFC9A24A.toInt() else 0xFFF2ECE0.toInt())
                 v.setInt(DAYS[d], "setImageAlpha", if (n == 0) 50 else 90 + 33 * n)
             }
