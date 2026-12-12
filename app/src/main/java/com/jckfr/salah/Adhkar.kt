@@ -466,13 +466,12 @@ private fun AdhkarPeriodRow(
 }
 
 @Composable
-fun AdhkarReader(period: Int, onBack: () -> Unit, onChanged: () -> Unit) {
+fun AdhkarReader(period: Int, today: LocalDate, version: Int, onBack: () -> Unit, onChanged: () -> Unit) {
     BackHandler(onBack = onBack)
     val ctx = LocalContext.current
-    val today = remember { LocalDate.now() }
     val ar = ctx.isArabic()
     val items = remember(period, ar) { Adhkar.load(ctx, period) }
-    var counts by remember(period, today) { mutableStateOf(Adhkar.counts(ctx, today, period)) }
+    var counts by remember(period, today, version) { mutableStateOf(Adhkar.counts(ctx, today, period)) }
     val doneItems = Adhkar.completedItems(items, counts)
     val allDone = Adhkar.allComplete(items, counts)
     val progress = if (items.isEmpty()) 0f else doneItems.toFloat() / items.size
@@ -652,7 +651,7 @@ private fun DhikrCard(
                     }
                 }
                 if (current > 0) {
-                    IconButton(onClick = onReset, modifier = Modifier.size(36.dp)) {
+                    IconButton(onClick = onReset) {
                         Icon(
                             Icons.Outlined.Refresh,
                             contentDescription = stringResource(R.string.adhkar_reset),

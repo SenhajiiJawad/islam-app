@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -65,6 +66,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -390,7 +392,7 @@ private fun AdhkarLockScreen(period: Int, onDone: () -> Unit, onLater: () -> Uni
     MaterialTheme(colorScheme = LockColors) { Surface(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             Column(
-                Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -407,11 +409,9 @@ private fun AdhkarLockScreen(period: Int, onDone: () -> Unit, onLater: () -> Uni
                         color = NowGold,
                     )
                 }
-                Text(stringResource(titleRes), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Medium)
-                Text(stringResource(R.string.adhkar_lock_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 LinearProgressIndicator(
                     progress = { progress },
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp).height(6.dp),
+                    modifier = Modifier.fillMaxWidth().height(5.dp),
                     color = NowGold,
                     trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f),
                     strokeCap = StrokeCap.Round,
@@ -432,18 +432,42 @@ private fun AdhkarLockScreen(period: Int, onDone: () -> Unit, onLater: () -> Uni
                     counts = Adhkar.resetItem(ctx, today, period, dhikr.id)
                 },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
+                header = {
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            stringResource(titleRes),
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        Text(
+                            stringResource(R.string.adhkar_lock_body),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
             )
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 Button(
                     onClick = {
                         counts = Adhkar.markAllDone(ctx, today, period, items)
                         onDone()
                     },
-                    Modifier.fillMaxWidth().height(52.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) {
-                    Text(stringResource(R.string.adhkar_already_said), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(R.string.adhkar_already_said),
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
+                    )
                 }
                 TextButton(
                     onClick = {
@@ -451,12 +475,19 @@ private fun AdhkarLockScreen(period: Int, onDone: () -> Unit, onLater: () -> Uni
                         Alarms.schedule(ctx)
                         onLater()
                     },
-                    Modifier.fillMaxWidth().height(48.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 44.dp),
                 ) {
-                    Text(stringResource(R.string.remind_in, p.snoozeMin))
+                    Text(stringResource(R.string.remind_in, p.snoozeMin), textAlign = TextAlign.Center)
                 }
-                TextButton(onClick = onEmergency, Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.block_emergency), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(
+                    onClick = onEmergency,
+                    Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.block_emergency),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
         }

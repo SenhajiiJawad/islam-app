@@ -329,12 +329,8 @@ fun SettingsScreen(p: Prefs, version: Int, bump: () -> Unit) {
         }
 
         Group(R.string.s_block) {
-            Toggle(Icons.Outlined.Lock, stringResource(R.string.block_toggle), stringResource(R.string.block_toggle_sub), lockEnabled) {
-                p.lockEnabled = it; bump(); LockService.watch()
-            }
-            Toggle(Icons.Outlined.WbTwilight, stringResource(R.string.adhkar_block_toggle), stringResource(R.string.adhkar_block_toggle_sub), adhkarLockEnabled) {
-                p.adhkarLockEnabled = it; bump(); LockService.watch()
-            }
+            Toggle(Icons.Outlined.Lock, stringResource(R.string.block_toggle), stringResource(R.string.block_toggle_sub), lockEnabled) { p.lockEnabled = it; bump() }
+            Toggle(Icons.Outlined.WbTwilight, stringResource(R.string.adhkar_block_toggle), stringResource(R.string.adhkar_block_toggle_sub), adhkarLockEnabled) { p.adhkarLockEnabled = it; bump() }
             if ((lockEnabled || adhkarLockEnabled) && !blockReady) {
                 Item(
                     Icons.Outlined.AccessibilityNew,

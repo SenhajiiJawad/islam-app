@@ -266,14 +266,14 @@ private fun HomeScreen(p: Prefs, version: Int, bump: () -> Unit) {
     var openAdhkar by rememberSaveable { mutableIntStateOf(-1) }
     var date by rememberSaveable { mutableStateOf(LocalDate.now()) }
     val scroll = rememberScrollState()
+    val now by produceState(ZonedDateTime.now()) { while (true) { delay(1000); value = ZonedDateTime.now() } }
+    val today = now.toLocalDate()
     if (openAdhkar >= 0) {
-        AdhkarReader(openAdhkar, onBack = { openAdhkar = -1; bump() }, onChanged = bump)
+        AdhkarReader(openAdhkar, today, version, onBack = { openAdhkar = -1; bump() }, onChanged = bump)
         return
     }
 
     val db = LogDb.get(ctx)
-    val now by produceState(ZonedDateTime.now()) { while (true) { delay(1000); value = ZonedDateTime.now() } }
-    val today = now.toLocalDate()
     val day = remember(date, version) { p.day(date) }
     val todayTimes = remember(today, version) { p.day(today) }
     val log = remember(date, version) { db.day(date) }
@@ -354,7 +354,7 @@ private fun HomeScreen(p: Prefs, version: Int, bump: () -> Unit) {
                 db.set(date, i, status, reason)
                 sheetFor = null
                 bump()
-                LockService.watch()
+                if (date == today) LockService.watch()
             }
         }
     }
