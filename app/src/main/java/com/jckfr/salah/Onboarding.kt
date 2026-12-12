@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.WbTwilight
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -42,6 +43,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -62,7 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import android.widget.FrameLayout
 
-/** Six steps: welcome and language, location, the adhan's permission, the phone block, a Quran challenge, and the home screen widget. */
+/** Seven steps: welcome and language, location, the adhan's permission, the phone block, morning & evening adhkar, a Quran challenge, and the home screen widget. */
 @Composable
 fun Onboarding(p: Prefs, version: Int, onChange: () -> Unit) {
     val ctx = LocalContext.current
@@ -72,12 +74,14 @@ fun Onboarding(p: Prefs, version: Int, onChange: () -> Unit) {
     val blockOn = remember(version) { Lock.serviceOn(ctx) }
     val widgetOn = remember(version) { PrayerWidget.added(ctx) }
     var pinFailed by rememberSaveable { mutableStateOf(false) }
+    var adhkarBlock by rememberSaveable { mutableStateOf(p.adhkarLockEnabled) }
+    val setAdhkarBlock = { on: Boolean -> adhkarBlock = on; p.adhkarLockEnabled = on; onChange() }
     var days by rememberSaveable { mutableIntStateOf(30) }
     val reading = p.khatmPos >= 0
 
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            repeat(6) {
+            repeat(7) {
                 Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp))
                     .background(if (it <= step) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant))
             }
@@ -103,6 +107,19 @@ fun Onboarding(p: Prefs, version: Int, onChange: () -> Unit) {
                     if (blockOn) Done(stringResource(R.string.ob_block_on)) else BlockSteps(ctx)
                 }
                 4 -> {
+                    Badge(Icons.Outlined.WbTwilight)
+                    Heading(R.string.ob_adhkar_title, R.string.ob_adhkar_body)
+                    ToggleCard(
+                        checked = adhkarBlock,
+                        title = stringResource(R.string.adhkar_block_toggle),
+                        sub = stringResource(R.string.adhkar_block_toggle_sub),
+                        onCheckedChange = setAdhkarBlock,
+                    )
+                    if (adhkarBlock) {
+                        if (blockOn) Done(stringResource(R.string.ob_adhkar_on)) else BlockSteps(ctx)
+                    }
+                }
+                5 -> {
                     Badge(Icons.AutoMirrored.Outlined.MenuBook)
                     Heading(R.string.ob_quran, R.string.ob_quran_body)
                     if (reading) Done(stringResource(R.string.ob_quran_on, p.khatmDays))
@@ -129,8 +146,12 @@ fun Onboarding(p: Prefs, version: Int, onChange: () -> Unit) {
                         2 -> if (Build.VERSION.SDK_INT >= 33 &&
                             ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                         ) notif.launch(Manifest.permission.POST_NOTIFICATIONS) else step = 3
-                        4 -> { if (!reading) { p.khatmDays = days; p.khatmPos = 0; Alarms.schedule(ctx) }; step = 5 }
-                        5 -> if (widgetOn || pinFailed) finish() else pinFailed = !PrayerWidget.requestPin(ctx)
+                        4 -> if (!adhkarBlock) {
+                            setAdhkarBlock(true)
+                            if (blockOn) step = 5
+                        } else step = 5
+                        5 -> { if (!reading) { p.khatmDays = days; p.khatmPos = 0; Alarms.schedule(ctx) }; step = 6 }
+                        6 -> if (widgetOn || pinFailed) finish() else pinFailed = !PrayerWidget.requestPin(ctx)
                         else -> step++
                     }
                 },
@@ -139,13 +160,14 @@ fun Onboarding(p: Prefs, version: Int, onChange: () -> Unit) {
                 Text(stringResource(when {
                     step == 0 -> R.string.ob_start
                     step == 2 -> R.string.ob_allow
-                    step == 4 && !reading -> R.string.khatm_start
-                    step == 5 && !widgetOn && !pinFailed -> R.string.ob_add_widget
-                    step == 5 -> R.string.ob_finish
+                    step == 4 && !adhkarBlock -> R.string.ob_adhkar_enable
+                    step == 5 && !reading -> R.string.khatm_start
+                    step == 6 && !widgetOn && !pinFailed -> R.string.ob_add_widget
+                    step == 6 -> R.string.ob_finish
                     else -> R.string.ob_continue
                 }))
             }
-            if (step >= 2 && !(step == 3 && blockOn) && !(step == 4 && reading) && !(step == 5 && (widgetOn || pinFailed))) TextButton(onClick = { if (step == 5) finish() else step++ }, Modifier.fillMaxWidth()) {
+            if (step >= 2 && !(step == 3 && blockOn) && !(step == 4 && adhkarBlock && blockOn) && !(step == 5 && reading) && !(step == 6 && (widgetOn || pinFailed))) TextButton(onClick = { if (step == 6) finish() else step++ }, Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.not_now))
             }
         }
@@ -192,6 +214,32 @@ private fun Pace(selected: Boolean, title: String, sub: String, onClick: () -> U
                 Text(sub, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (selected) Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+/** Interactive switch card for enabling or disabling a habit/block option during onboarding. */
+@Composable
+private fun ToggleCard(checked: Boolean, title: String, sub: String, onCheckedChange: (Boolean) -> Unit) {
+    Card(
+        onClick = { onCheckedChange(!checked) },
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (checked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+        ),
+        border = if (checked) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+    ) {
+        Row(
+            Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(sub, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(checked = checked, onCheckedChange = onCheckedChange)
         }
     }
 }
