@@ -45,7 +45,16 @@ object Alarms {
     data class Ev(val at: ZonedDateTime, val prayer: Int, val kind: Int, val date: LocalDate)
 
     /** The first event after [now]. A lower kind wins a shared minute, so an adhan is never swallowed by a block event. */
-    fun nextEvent(days: List<DayTimes>, now: ZonedDateTime, preMin: Int, lockDelayMin: Int, snoozeUntil: Long, readAt: Int = -1): Ev? {
+    fun nextEvent(
+        days: List<DayTimes>,
+        now: ZonedDateTime,
+        preMin: Int,
+        lockDelayMin: Int,
+        snoozeUntil: Long,
+        readAt: Int = -1,
+        adhkarLock: Boolean = false,
+        adhkarSnoozeUntil: Long = 0L,
+    ): Ev? {
         val events = days.flatMap { day ->
             day.prayers.flatMapIndexed { i, t ->
                 listOfNotNull(
@@ -55,6 +64,8 @@ object Alarms {
                 )
             }
         } + Ev(Instant.ofEpochMilli(snoozeUntil).atZone(now.zone), -1, LOCK, now.toLocalDate()) + // "remind me later" is over
+            Instant.ofEpochMilli(adhkarSnoozeUntil).atZone(now.zone).let { Ev(it, -1, LOCK, it.toLocalDate()) } + // adhkar snooze is over
+            days.filter { adhkarLock }.map { Ev(it.sunrise, -1, LOCK, it.date) } + // sunrise: Fajr ends so morning adhkar can start
             days.map { Ev(it.date.atStartOfDay(now.zone), -1, LOCK, it.date) } + // midnight: the day's tally starts over
             days.filter { readAt >= 0 }.map { Ev(it.date.atStartOfDay(now.zone).plusMinutes(readAt.toLong()), -1, READ, it.date) }
         return events.filter { it.at.isAfter(now) }.minWithOrNull(compareBy({ it.at }, { it.kind }))
@@ -66,7 +77,10 @@ object Alarms {
         val am = ctx.getSystemService(AlarmManager::class.java)
         val now = ZonedDateTime.now()
         val days = (-1L..1L).mapNotNull { p.day(now.toLocalDate().plusDays(it)) }
-        val next = nextEvent(days, now, p.preReminder, if (p.lockEnabled) p.lockDelay else 0, p.snoozeUntil, p.readAt) ?: return
+        val next = nextEvent(
+            days, now, p.preReminder, if (p.lockEnabled) p.lockDelay else 0, p.snoozeUntil, p.readAt,
+            p.adhkarLockEnabled, if (p.adhkarLockEnabled) p.adhkarSnoozeUntil else 0L,
+        ) ?: return
         val pi = PendingIntent.getBroadcast(
             ctx, 0,
             Intent(ctx, AlarmReceiver::class.java)
@@ -209,6 +223,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 ctx.stopService(Intent(ctx, AdhanService::class.java))
                 NotificationManagerCompat.from(ctx).cancel(Alarms.id(prayer))
                 PrayerWidget.update(ctx)
+                LockService.watch()
                 return
             }
         }

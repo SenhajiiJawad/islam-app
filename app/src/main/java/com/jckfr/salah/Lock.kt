@@ -71,15 +71,78 @@ import java.time.ZonedDateTime
 /** Amiri Quran (OFL-1.1), drawn for the Uthmani Quran text from Tanzil. */
 val QuranFont = FontFamily(Font(R.font.amiri_quran))
 
+sealed interface LockTarget {
+    data class Prayer(val index: Int) : LockTarget
+    data class Adhkar(val period: Int) : LockTarget
+}
+
 object Lock {
-    /** The prayer that should block the phone right now, or -1. */
-    fun activePrayer(ctx: Context): Int {
+    /** The prayer or adhkar session that should block the phone right now, or null. */
+    fun activeTarget(ctx: Context): LockTarget? {
         val p = Prefs(ctx)
-        if (!p.lockEnabled || p.period || System.currentTimeMillis() < p.snoozeUntil) return -1
+        if (!p.lockEnabled && !p.adhkarLockEnabled) return null
         val now = ZonedDateTime.now()
-        val day = p.day(now.toLocalDate()) ?: return -1
-        return activeIndex(day, now, LogDb.get(ctx).day(day.date), p.lockDelay)
+        val day = p.day(now.toLocalDate()) ?: return null
+        val nowMs = now.toInstant().toEpochMilli()
+        val db = LogDb.get(ctx)
+        val logged = if (p.lockEnabled && !p.period) db.day(day.date) else IntArray(5)
+        val adhkarPeriod = if (p.adhkarLockEnabled && nowMs >= p.adhkarSnoozeUntil) Adhkar.activePeriod(day, now) else -1
+        return activeTarget(
+            day = day,
+            now = now,
+            logged = logged,
+            lockEnabled = p.lockEnabled,
+            period = p.period,
+            lockDelay = p.lockDelay,
+            prayerSnoozed = nowMs < p.snoozeUntil,
+            adhkarLockEnabled = p.adhkarLockEnabled,
+            adhkarSnoozed = nowMs < p.adhkarSnoozeUntil,
+            morningDone = adhkarPeriod == AdhkarPeriod.MORNING && db.adhkarDone(day.date, AdhkarPeriod.MORNING),
+            eveningDone = adhkarPeriod == AdhkarPeriod.EVENING && db.adhkarDone(day.date, AdhkarPeriod.EVENING),
+        )
     }
+
+    /**
+     * Pure block target rule:
+     * 1. Prayer takes priority when enabled, not excused, and not snoozed.
+     * 2. While prayer lock is active and the running prayer is unlogged, hold off on Adhkar (even during delay or snooze).
+     * 3. Adhkar activates when enabled, not snoozed, inside Morning/Evening window, and today's session isn't done.
+     */
+    fun activeTarget(
+        day: DayTimes,
+        now: ZonedDateTime,
+        logged: IntArray,
+        lockEnabled: Boolean,
+        period: Boolean,
+        lockDelay: Int,
+        prayerSnoozed: Boolean,
+        adhkarLockEnabled: Boolean,
+        adhkarSnoozed: Boolean,
+        morningDone: Boolean,
+        eveningDone: Boolean,
+    ): LockTarget? {
+        if (lockEnabled && !period) {
+            if (!prayerSnoozed) {
+                val i = activeIndex(day, now, logged, lockDelay)
+                if (i >= 0) return LockTarget.Prayer(i)
+            }
+            val cur = day.current(now)
+            if (cur in logged.indices && logged[cur] == St.NONE) return null
+        }
+        if (adhkarLockEnabled && !adhkarSnoozed) {
+            val p = Adhkar.activePeriod(day, now)
+            val done = when (p) {
+                AdhkarPeriod.MORNING -> morningDone
+                AdhkarPeriod.EVENING -> eveningDone
+                else -> return null
+            }
+            if (!done) return LockTarget.Adhkar(p)
+        }
+        return null
+    }
+
+    /** The prayer that should block the phone right now, or -1. */
+    fun activePrayer(ctx: Context): Int = (activeTarget(ctx) as? LockTarget.Prayer)?.index ?: -1
 
     /** Pure lock rule: the running prayer, once [delayMin] has passed, if it isn't logged yet; else -1. */
     fun activeIndex(day: DayTimes, now: ZonedDateTime, logged: IntArray, delayMin: Int): Int {
