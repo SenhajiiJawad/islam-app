@@ -48,6 +48,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -57,6 +59,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.Font
@@ -141,9 +144,6 @@ object Lock {
         return null
     }
 
-    /** The prayer that should block the phone right now, or -1. */
-    fun activePrayer(ctx: Context): Int = (activeTarget(ctx) as? LockTarget.Prayer)?.index ?: -1
-
     /** Pure lock rule: the running prayer, once [delayMin] has passed, if it isn't logged yet; else -1. */
     fun activeIndex(day: DayTimes, now: ZonedDateTime, logged: IntArray, delayMin: Int): Int {
         val i = day.current(now)
@@ -183,11 +183,11 @@ class LockService : AccessibilityService() {
     private var watching = false
     private var overlay: View? = null
     private var owner: OverlayOwner? = null
-    private var shown = -1
+    private var shown: LockTarget? = null
 
     private val tick = object : Runnable {
         override fun run() {
-            if (refresh() < 0) { watching = false; return }
+            if (refresh() == null) { watching = false; return }
             handler.postDelayed(this, TICK_MS)
         }
     }
@@ -203,19 +203,19 @@ class LockService : AccessibilityService() {
         val pkg = e.packageName?.toString() ?: return
         if (pkg in OVERLAYS || pkg == packageName || pkg == keyboard()) return
         app = pkg
-        if (refresh() >= 0) start() // catches a due prayer even if its alarm came late or not at all
+        if (refresh() != null) start() // catches a due prayer or adhkar window even if its alarm came late or not at all
     }
 
-    /** Shows or hides the block to match the rules; returns the due prayer, or -1. */
-    private fun refresh(): Int {
-        val i = Lock.activePrayer(this)
+    /** Shows or hides the block to match the rules; returns the active lock target, or null. */
+    private fun refresh(): LockTarget? {
+        val target = Lock.activeTarget(this)
         val stepAside = Lock.inCall(this) || getSystemService(KeyguardManager::class.java).isKeyguardLocked || app?.let(::allowed) == true
-        if (i != shown || stepAside) hide()
-        if (i >= 0 && !stepAside && overlay == null) add(i)
-        return i
+        if (target != shown || stepAside) hide()
+        if (target != null && !stepAside && overlay == null) add(target)
+        return target
     }
 
-    private fun add(prayer: Int) {
+    private fun add(target: LockTarget) {
         val ctx = localized()
         val root = object : FrameLayout(ctx) {
             override fun dispatchKeyEvent(e: KeyEvent): Boolean = when (e.keyCode) {
@@ -227,15 +227,29 @@ class LockService : AccessibilityService() {
         val o = OverlayOwner().also { owner = it }
         root.setViewTreeLifecycleOwner(o)
         root.setViewTreeSavedStateRegistryOwner(o)
+        val onEmergency: () -> Unit = {
+            startActivity(Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            // A dialer brought back from the background sends no event, so note it here; leaving it brings the block back.
+            app = getSystemService(TelecomManager::class.java)?.defaultDialerPackage
+            handler.post(::refresh)
+        }
         root.addView(ComposeView(ctx).apply {
             setContent {
                 // Posted: the window can't be removed in the middle of its own click.
-                LockScreen(prayer, onPrayed = { stopAdhan(); handler.post(::refresh) }, onLater = { handler.post(::refresh) }, onEmergency = {
-                    startActivity(Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    // A dialer brought back from the background sends no event, so note it here; leaving it brings the block back.
-                    app = getSystemService(TelecomManager::class.java)?.defaultDialerPackage
-                    handler.post(::refresh)
-                })
+                when (target) {
+                    is LockTarget.Prayer -> LockScreen(
+                        prayer = target.index,
+                        onPrayed = { stopAdhan(); handler.post(::refresh) },
+                        onLater = { handler.post(::refresh) },
+                        onEmergency = onEmergency,
+                    )
+                    is LockTarget.Adhkar -> AdhkarLockScreen(
+                        period = target.period,
+                        onDone = { handler.post(::refresh) },
+                        onLater = { handler.post(::refresh) },
+                        onEmergency = onEmergency,
+                    )
+                }
             }
         })
         val lp = WindowManager.LayoutParams(
@@ -245,13 +259,13 @@ class LockService : AccessibilityService() {
             PixelFormat.OPAQUE,
         )
         getSystemService(WindowManager::class.java).addView(root, lp)
-        overlay = root; shown = prayer
+        overlay = root; shown = target
     }
 
     private fun hide() {
         overlay?.let { runCatching { getSystemService(WindowManager::class.java).removeView(it) } }
         owner?.destroy()
-        overlay = null; owner = null; shown = -1
+        overlay = null; owner = null; shown = null
     }
 
     private fun stopAdhan() = stopService(Intent(this, AdhanService::class.java))
@@ -353,6 +367,94 @@ private fun LockScreen(prayer: Int, onPrayed: () -> Unit, onLater: () -> Unit, o
                     Alarms.schedule(ctx) // comes back when the snooze ends, even if they never switch apps
                     onLater() // the adhan plays on
                 }, Modifier.fillMaxWidth().height(48.dp)) { Text(stringResource(R.string.remind_in, p.snoozeMin)) }
+                TextButton(onClick = onEmergency, Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.block_emergency), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    } }
+}
+
+@Composable
+private fun AdhkarLockScreen(period: Int, onDone: () -> Unit, onLater: () -> Unit, onEmergency: () -> Unit) {
+    val ctx = LocalContext.current
+    val p = remember { Prefs(ctx) }
+    val today = remember { LocalDate.now() }
+    val ar = ctx.isArabic()
+    val items = remember(period, ar) { Adhkar.load(ctx, period) }
+    var counts by remember(period, today) { mutableStateOf(Adhkar.counts(ctx, today, period)) }
+    val doneItems = Adhkar.completedItems(items, counts)
+    val progress = if (items.isEmpty()) 0f else doneItems.toFloat() / items.size
+    val titleRes = if (period == AdhkarPeriod.MORNING) R.string.adhkar_lock_title_morning else R.string.adhkar_lock_title_evening
+
+    MaterialTheme(colorScheme = LockColors) { Surface(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+            Column(
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(8.dp).background(NowGold, RoundedCornerShape(4.dp)))
+                    Text(
+                        stringResource(R.string.adhkar_duration_badge),
+                        Modifier.padding(start = 8.dp).weight(1f),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        stringResource(R.string.adhkar_progress, doneItems, items.size),
+                        style = MaterialTheme.typography.labelLarge.merge(Tabular),
+                        color = NowGold,
+                    )
+                }
+                Text(stringResource(titleRes), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Medium)
+                Text(stringResource(R.string.adhkar_lock_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp).height(6.dp),
+                    color = NowGold,
+                    trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f),
+                    strokeCap = StrokeCap.Round,
+                    gapSize = 0.dp,
+                    drawStopIndicator = {},
+                )
+            }
+
+            AdhkarList(
+                items = items,
+                counts = counts,
+                onTap = { dhikr ->
+                    val next = Adhkar.tap(ctx, today, period, items, dhikr.id)
+                    counts = next
+                    if (Adhkar.allComplete(items, next)) onDone()
+                },
+                onResetItem = { dhikr ->
+                    counts = Adhkar.resetItem(ctx, today, period, dhikr.id)
+                },
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Button(
+                    onClick = {
+                        counts = Adhkar.markAllDone(ctx, today, period, items)
+                        onDone()
+                    },
+                    Modifier.fillMaxWidth().height(52.dp),
+                ) {
+                    Text(stringResource(R.string.adhkar_already_said), style = MaterialTheme.typography.titleMedium)
+                }
+                TextButton(
+                    onClick = {
+                        p.adhkarSnoozeUntil = System.currentTimeMillis() + p.snoozeMin * 60_000L
+                        Alarms.schedule(ctx)
+                        onLater()
+                    },
+                    Modifier.fillMaxWidth().height(48.dp),
+                ) {
+                    Text(stringResource(R.string.remind_in, p.snoozeMin))
+                }
                 TextButton(onClick = onEmergency, Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.block_emergency), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
