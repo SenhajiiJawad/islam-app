@@ -517,10 +517,10 @@ fun AdhkarReader(period: Int, onBack: () -> Unit, onChanged: () -> Unit) {
             items = items,
             counts = counts,
             onTap = { dhikr ->
-                val wasDone = Adhkar.allComplete(items, counts)
+                val prevCompleted = Adhkar.completedItems(items, counts)
                 val next = Adhkar.tap(ctx, today, period, items, dhikr.id)
                 counts = next
-                if (!wasDone && Adhkar.allComplete(items, next)) onChanged()
+                if (Adhkar.completedItems(items, next) != prevCompleted) onChanged()
             },
             onResetItem = { dhikr ->
                 counts = Adhkar.resetItem(ctx, today, period, dhikr.id)
