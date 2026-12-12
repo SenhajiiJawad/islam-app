@@ -263,10 +263,17 @@ private fun countdown(d: Duration): String {
 @Composable
 private fun HomeScreen(p: Prefs, version: Int, bump: () -> Unit) {
     val ctx = LocalContext.current
-    val db = LogDb.get(ctx)
+    var openAdhkar by rememberSaveable { mutableIntStateOf(-1) }
     var date by rememberSaveable { mutableStateOf(LocalDate.now()) }
+    val scroll = rememberScrollState()
     val now by produceState(ZonedDateTime.now()) { while (true) { delay(1000); value = ZonedDateTime.now() } }
     val today = now.toLocalDate()
+    if (openAdhkar >= 0) {
+        AdhkarReader(openAdhkar, today, version, onBack = { openAdhkar = -1; bump() }, onChanged = bump)
+        return
+    }
+
+    val db = LogDb.get(ctx)
     val day = remember(date, version) { p.day(date) }
     val todayTimes = remember(today, version) { p.day(today) }
     val log = remember(date, version) { db.day(date) }
@@ -276,12 +283,12 @@ private fun HomeScreen(p: Prefs, version: Int, bump: () -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
     Column(
-        Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().statusBarsPadding().verticalScroll(scroll).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         NextPrayer(p, now, todayTimes, streak)
 
-        if (p.lockEnabled && !blockReady) Card(
+        if ((p.lockEnabled || p.adhkarLockEnabled) && !blockReady) Card(
             onClick = { Lock.openSettings(ctx) }, shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
         ) {
@@ -289,7 +296,10 @@ private fun HomeScreen(p: Prefs, version: Int, bump: () -> Unit) {
                 Icon(Icons.Outlined.Lock, null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
                 Column(Modifier.weight(1f).padding(start = 16.dp)) {
                     Text(stringResource(R.string.block_setup_title), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.block_setup_body), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(if (p.adhkarLockEnabled) R.string.block_setup_body_both else R.string.block_setup_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
             }
         }
@@ -327,6 +337,8 @@ private fun HomeScreen(p: Prefs, version: Int, bump: () -> Unit) {
             }
         }
 
+        if (date == today) AdhkarCard(todayTimes, now, version) { openAdhkar = it }
+
         if (p.showPeriod && date == today) {
             FilterChip(selected = p.period, onClick = {
                 p.period = !p.period
@@ -342,6 +354,7 @@ private fun HomeScreen(p: Prefs, version: Int, bump: () -> Unit) {
                 db.set(date, i, status, reason)
                 sheetFor = null
                 bump()
+                if (date == today) LockService.watch()
             }
         }
     }

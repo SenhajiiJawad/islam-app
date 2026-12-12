@@ -67,6 +67,7 @@ import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.outlined.WbTwilight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -282,6 +283,10 @@ fun SettingsScreen(p: Prefs, version: Int, bump: () -> Unit) {
     val exactOk = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
     val notifOk = Build.VERSION.SDK_INT < 33 || ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
     val blockReady = remember(version) { Lock.serviceOn(ctx) }
+    val lockEnabled = remember(version) { p.lockEnabled }
+    val adhkarLockEnabled = remember(version) { p.adhkarLockEnabled }
+    val lockDelay = remember(version) { p.lockDelay }
+    val snoozeMin = remember(version) { p.snoozeMin }
     val methods = stringArrayResource(R.array.methods)
     val asr = stringArrayResource(R.array.asr)
     val soundNames = stringArrayResource(R.array.sound_names)
@@ -324,14 +329,24 @@ fun SettingsScreen(p: Prefs, version: Int, bump: () -> Unit) {
         }
 
         Group(R.string.s_block) {
-            Toggle(Icons.Outlined.Lock, stringResource(R.string.block_toggle), stringResource(R.string.block_toggle_sub), p.lockEnabled) { p.lockEnabled = it; bump() }
-            if (p.lockEnabled) {
-                if (!blockReady) Item(Icons.Outlined.AccessibilityNew, stringResource(R.string.block_setup_title), stringResource(R.string.block_setup_body), alert = true) {
+            Toggle(Icons.Outlined.Lock, stringResource(R.string.block_toggle), stringResource(R.string.block_toggle_sub), lockEnabled) { p.lockEnabled = it; bump() }
+            Toggle(Icons.Outlined.WbTwilight, stringResource(R.string.adhkar_block_toggle), stringResource(R.string.adhkar_block_toggle_sub), adhkarLockEnabled) { p.adhkarLockEnabled = it; bump() }
+            if ((lockEnabled || adhkarLockEnabled) && !blockReady) {
+                Item(
+                    Icons.Outlined.AccessibilityNew,
+                    stringResource(R.string.block_setup_title),
+                    stringResource(if (adhkarLockEnabled) R.string.block_setup_body_both else R.string.block_setup_body),
+                    alert = true,
+                ) {
                     Lock.openSettings(ctx)
                 }
+            }
+            if (lockEnabled) {
                 Item(Icons.Outlined.Timer, stringResource(R.string.block_starts),
-                    if (p.lockDelay == 0) stringResource(R.string.with_adhan) else stringResource(R.string.after_adhan, minutes(p.lockDelay))) { dialog = "delay" }
-                Item(Icons.Outlined.Snooze, stringResource(R.string.remind_later), stringResource(R.string.comes_back_after, minutes(p.snoozeMin))) { dialog = "snooze" }
+                    if (lockDelay == 0) stringResource(R.string.with_adhan) else stringResource(R.string.after_adhan, minutes(lockDelay))) { dialog = "delay" }
+            }
+            if (lockEnabled || adhkarLockEnabled) {
+                Item(Icons.Outlined.Snooze, stringResource(R.string.remind_later), stringResource(R.string.comes_back_after, minutes(snoozeMin))) { dialog = "snooze" }
             }
         }
 

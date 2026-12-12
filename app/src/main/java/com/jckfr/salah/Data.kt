@@ -51,6 +51,22 @@ class Prefs(ctx: Context) {
     var snoozeUntil: Long get() = sp.getLong("skip_until", 0); set(v) = sp.edit().putLong("skip_until", v).apply()
     var snoozeMin: Int get() = sp.getInt("snooze_min", 10); set(v) = sp.edit().putInt("snooze_min", v).apply()
 
+    /** Block the phone during Morning/Evening Adhkar windows until completed or snoozed. */
+    var adhkarLockEnabled: Boolean get() = sp.getBoolean("adhkar_lock", false); set(v) = sp.edit().putBoolean("adhkar_lock", v).apply()
+    var adhkarSnoozeUntil: Long get() = sp.getLong("adhkar_snooze_until", 0); set(v) = sp.edit().putLong("adhkar_snooze_until", v).apply()
+
+    /** Encoded tap counts for [date] and [period]; writing prunes stale dates. */
+    fun adhkarProgress(date: LocalDate, period: Int): String = sp.getString("adhkar_prog_${date}_$period", "") ?: ""
+    fun setAdhkarProgress(date: LocalDate, period: Int, json: String) {
+        val todayPrefix = "adhkar_prog_${date}_"
+        sp.edit().apply {
+            for (k in sp.all.keys) {
+                if (k.startsWith("adhkar_prog_") && !k.startsWith(todayPrefix)) remove(k)
+            }
+            if (json.isEmpty()) remove("adhkar_prog_${date}_$period") else putString("adhkar_prog_${date}_$period", json)
+        }.apply()
+    }
+
     /** "" follows the phone; "en" or "ar" overrides it. */
     var lang: String get() = sp.getString("lang", "")!!; set(v) = sp.edit().putString("lang", v).apply()
     /** Always-on notification with the next prayer. */
@@ -106,13 +122,28 @@ object St { const val NONE = 0; const val ON_TIME = 1; const val LATE = 2; const
 /** Late reasons are stored by index; their labels are R.array.late_reasons. */
 const val LATE_REASON_COUNT = 6
 
-class LogDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "log.db", null, 2) {
+class LogDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "log.db", null, 3) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE log(date TEXT NOT NULL, prayer INTEGER NOT NULL, status INTEGER NOT NULL, reason INTEGER, PRIMARY KEY(date, prayer))")
-        onUpgrade(db, 1, 2)
+        onUpgrade(db, 1, 3)
     }
     override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) {
         if (old < 2) db.execSQL("CREATE TABLE IF NOT EXISTS reading(date TEXT PRIMARY KEY, ayahs INTEGER NOT NULL)")
+        if (old < 3) db.execSQL("CREATE TABLE IF NOT EXISTS adhkar(date TEXT NOT NULL, period INTEGER NOT NULL, PRIMARY KEY(date, period))")
+    }
+
+    fun adhkarDone(date: LocalDate, period: Int): Boolean =
+        readableDatabase.rawQuery("SELECT 1 FROM adhkar WHERE date=? AND period=?", arrayOf(date.toString(), period.toString()))
+            .use { it.moveToFirst() }
+
+    fun setAdhkarDone(date: LocalDate, period: Int, done: Boolean) {
+        if (done) {
+            writableDatabase.insertWithOnConflict("adhkar", null, ContentValues().apply {
+                put("date", date.toString()); put("period", period)
+            }, SQLiteDatabase.CONFLICT_IGNORE)
+        } else {
+            writableDatabase.delete("adhkar", "date=? AND period=?", arrayOf(date.toString(), period.toString()))
+        }
     }
 
     /** Ayahs read in the khatm per day. Insert-then-update because UPSERT needs SQLite 3.24 (Android 11). */
