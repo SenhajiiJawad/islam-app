@@ -28,6 +28,13 @@ class Prefs(ctx: Context) {
     /** Minutes added to each of the five prayers, to match the local mosque's timetable. */
     fun adjust(i: Int) = sp.getInt("adjust_$i", 0)
     fun setAdjust(i: Int, min: Int) = sp.edit().putInt("adjust_$i", min).apply()
+    /** Iqamah display and pre-iqamah reminders. */
+    var iqamahEnabled: Boolean get() = sp.getBoolean("iqamah_on", true); set(v) = sp.edit().putBoolean("iqamah_on", v).apply()
+    fun iqamahOffset(i: Int) = sp.getInt("iqamah_off_$i", IQAMAH_DEFAULTS[i])
+    fun setIqamahOffset(i: Int, min: Int) = sp.edit().putInt("iqamah_off_$i", min.coerceIn(0, 90)).apply()
+    fun iqamahOffsets(): IntArray = IntArray(5, ::iqamahOffset)
+    /** Minutes before iqamah to send the reminder; 0 = reminder off (iqamah times still shown when enabled). */
+    var iqamahLead: Int get() = sp.getInt("iqamah_lead", 10); set(v) = sp.edit().putInt("iqamah_lead", v).apply()
     var hanafi: Boolean get() = sp.getBoolean("hanafi", false); set(v) = sp.edit().putBoolean("hanafi", v).apply()
     /** "system" | "light" | "dark" */
     var theme: String get() = sp.getString("theme", "system")!!; set(v) = sp.edit().putString("theme", v).apply()
@@ -47,13 +54,34 @@ class Prefs(ctx: Context) {
     var lockEnabled: Boolean get() = sp.getBoolean("lock", true); set(v) = sp.edit().putBoolean("lock", v).apply()
     /** Minutes after the adhan before the block starts. */
     var lockDelay: Int get() = sp.getInt("lock_delay", 0); set(v) = sp.edit().putInt("lock_delay", v).apply()
-    /** "Remind me later": the block stays away until this epoch millis. */
+    /** "Remind me later": the block stays away until this epoch millis for [snoozeKey] ("yyyy-MM-dd:prayer"). */
     var snoozeUntil: Long get() = sp.getLong("skip_until", 0); set(v) = sp.edit().putLong("skip_until", v).apply()
+    var snoozeKey: String get() = sp.getString("skip_key", "") ?: ""; set(v) = sp.edit().putString("skip_key", v).apply()
     var snoozeMin: Int get() = sp.getInt("snooze_min", 10); set(v) = sp.edit().putInt("snooze_min", v).apply()
 
     /** Block the phone during Morning/Evening Adhkar windows until completed or snoozed. */
     var adhkarLockEnabled: Boolean get() = sp.getBoolean("adhkar_lock", false); set(v) = sp.edit().putBoolean("adhkar_lock", v).apply()
     var adhkarSnoozeUntil: Long get() = sp.getLong("adhkar_snooze_until", 0); set(v) = sp.edit().putLong("adhkar_snooze_until", v).apply()
+
+    /** Block the phone for the daily Quran Khatm portion: either at a specific time or random across the day. */
+    var quranLockEnabled: Boolean get() = sp.getBoolean("quran_lock", false); set(v) = sp.edit().putBoolean("quran_lock", v).apply()
+    /** [Khatm.MODE_TIME] or [Khatm.MODE_RANDOM]. */
+    var quranLockMode: String get() = sp.getString("quran_lock_mode", Khatm.MODE_TIME) ?: Khatm.MODE_TIME; set(v) = sp.edit().putString("quran_lock_mode", v).apply()
+    /** Minutes after midnight when [quranLockMode] is [Khatm.MODE_TIME]. */
+    var quranLockTime: Int get() = sp.getInt("quran_lock_time", 21 * 60); set(v) = sp.edit().putInt("quran_lock_time", v).apply()
+    var quranSnoozeUntil: Long get() = sp.getLong("quran_snooze_until", 0); set(v) = sp.edit().putLong("quran_snooze_until", v).apply()
+    /** ISO date string when user tapped "I already read today's part" on the block screen. */
+    var quranDismissedDate: String get() = sp.getString("quran_dismissed_date", "") ?: ""; set(v) = sp.edit().putString("quran_dismissed_date", v).apply()
+    val quranRandomSeed: Long
+        get() {
+            val existing = sp.getLong("quran_random_seed", 0L)
+            if (existing != 0L) return existing
+            val generated = kotlin.random.Random.nextLong().let { if (it == 0L) 1L else it }
+            sp.edit().putLong("quran_random_seed", generated).apply()
+            return generated
+        }
+    val anyLockEnabled: Boolean get() = lockEnabled || adhkarLockEnabled || quranLockEnabled
+    fun ensureKhatmStarted() { if (khatmPos < 0 || khatmPos >= Khatm.TOTAL) khatmPos = 0 }
 
     /** Encoded tap counts for [date] and [period]; writing prunes stale dates. */
     fun adhkarProgress(date: LocalDate, period: Int): String = sp.getString("adhkar_prog_${date}_$period", "") ?: ""
@@ -266,6 +294,8 @@ object Quran {
 /** Reading the whole Quran in order. Positions count ayahs from the start of Al-Fatihah. */
 object Khatm {
     const val TOTAL = 6236
+    const val MODE_TIME = "time"
+    const val MODE_RANDOM = "random"
 
     fun dailyGoal(days: Int) = (TOTAL + days - 1) / days
 
@@ -284,6 +314,39 @@ object Khatm {
 
     /** Juz 1..30 that [pos] falls in, from each juz's starting position. */
     fun juz(pos: Int, starts: List<Int>) = starts.indexOfLast { it <= pos }.coerceAtLeast(0) + 1
+
+    /** Moves the khatm forward to [pos] ayahs read and logs the gain for today; scrolling back never un-reads. */
+    fun markRead(ctx: Context, p: Prefs, pos: Int): Int {
+        val gain = gain(p.khatmPos, pos)
+        if (gain == 0) return p.khatmPos
+        LogDb.get(ctx).addReading(LocalDate.now(), gain)
+        p.khatmPos += gain
+        if (p.khatmPos >= TOTAL) p.khatmCount += 1
+        return p.khatmPos
+    }
+
+    /**
+     * When the daily Quran Khatm block should activate on [day]:
+     * - [MODE_TIME]: at [specificMin] minutes after midnight.
+     * - [MODE_RANDOM]: deterministic daily random minute inside daytime hours (post-sunrise to evening).
+     */
+    fun blockTriggerTime(day: DayTimes, mode: String, specificMin: Int, seed: Long): ZonedDateTime {
+        val zone = day.sunrise.zone
+        if (mode != MODE_RANDOM) {
+            return day.date.atStartOfDay(zone).plusMinutes(specificMin.coerceIn(0, 23 * 60 + 59).toLong())
+        }
+        val start = maxOf(day.sunrise.plusMinutes(60), day.date.atTime(8, 0).atZone(zone))
+        val end = minOf(day.prayers[4].plusMinutes(30), day.date.atTime(21, 30).atZone(zone))
+        val (lo, hi) = if (end.isAfter(start)) start to end else day.date.atTime(10, 0).atZone(zone) to day.date.atTime(20, 0).atZone(zone)
+        val span = java.time.Duration.between(lo, hi).toMinutes().coerceAtLeast(1L)
+        // SplitMix64 mixing of install seed and calendar date: stable all day, varied across days.
+        var z = seed xor (day.date.toEpochDay() * -7046029254386353131L)
+        z = (z xor (z ushr 30)) * -4658895280553007687L
+        z = (z xor (z ushr 27)) * -7723592293110705685L
+        z = z xor (z ushr 31)
+        val offset = Math.floorMod(z, span)
+        return lo.plusMinutes(offset)
+    }
 }
 
 // ---------- Language ----------

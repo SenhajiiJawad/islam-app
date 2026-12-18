@@ -1,152 +1,1034 @@
 <!doctype html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Salah for Android</title>
-<meta name="description" content="A free prayer app that puts your phone down at the adhan. No ads, no account, no tracking.">
-<meta property="og:title" content="Salah for Android">
-<meta property="og:description" content="Free. No ads. No account. Puts your phone down at the adhan until you pray.">
+<title>صلاة — تطبيق الصلاة المجاني لأندرويد | Salah for Android</title>
+<meta name="description" content="تطبيق صلاة مجاني ومفتوح المصدر لأندرويد: الأذان كاملًا، مواقيت الإقامة، قفل الهاتف وقت الصلاة والأذكار وختمة القرآن. بلا إعلانات ولا تتبع.">
+<meta property="og:title" content="صلاة — Salah for Android">
+<meta property="og:description" content="مجاني ومفتوح المصدر. يضع هاتفك جانبًا عند الأذان، يذكّرك قبل الإقامة، ويعينك على الأذكار وختمة القرآن.">
 <meta property="og:image" content="https://rdn91.github.io/salah-app/mosque.png">
 <link rel="icon" href="mosque.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600&family=Noto+Serif:wght@400;600&family=Noto+Sans:wght@400;600&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;700&family=Noto+Sans+Arabic:wght@400;500;600;700&family=Noto+Serif:wght@600;700&family=Noto+Sans:wght@400;500;600;700&display=swap">
 <style>
-  :root { --hero:#0f3d33; --deep:#0a2c25; --cream:#f2ece0; --muted:#b9cdc5; --gold:#c9a24a; --line:rgba(242,236,224,.14); }
+  :root {
+    --hero: #0f3d33;
+    --hero-deep: #092922;
+    --emerald: #0f6b57;
+    --emerald-soft: #e4ede8;
+    --cream: #f7f4ee;
+    --surface: #ffffff;
+    --surface-alt: #f0ebe1;
+    --ink: #1f1b16;
+    --muted: #585147;
+    --line: #e2dcd0;
+    --gold: #c9a24a;
+    --gold-dark: #8a6a1f;
+    --gold-soft: #f5ebd1;
+    --on-hero: #f7f4ee;
+    --on-hero-muted: #c2d6ce;
+    --radius: 22px;
+    --shadow: 0 12px 32px rgba(15, 61, 51, 0.08);
+  }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--hero); color:var(--cream); font:17px/1.55 "Noto Sans", system-ui, sans-serif; }
-  [dir=rtl] body { font-family:"Noto Naskh Arabic", "Noto Sans", sans-serif; font-size:19px; }
-  main { max-width:620px; margin:0 auto; padding:24px 16px 64px; }
-  .lang { display:flex; justify-content:flex-end; }
-  .lang button { background:none; border:1px solid var(--line); color:var(--muted); border-radius:20px; padding:6px 14px; font:inherit; font-size:15px; cursor:pointer; }
-  header { text-align:center; padding:8px 0 28px; }
-  header img { width:120px; height:auto; }
-  h1 { font:600 44px/1.1 "Noto Serif", serif; margin:10px 0 6px; }
-  h2 { font:600 24px/1.3 "Noto Serif", serif; margin:36px 0 12px; }
-  .tag { color:var(--gold); font:20px/1.4 "Noto Serif", serif; margin:0; }
-  [dir=rtl] h1, [dir=rtl] h2, [dir=rtl] .tag { font-family:"Noto Naskh Arabic", serif; }
-  .free { color:var(--muted); margin:10px 0 0; font-size:15px; }
-  .dl { display:block; text-align:center; background:var(--gold); color:var(--deep); text-decoration:none; font-weight:600; font-size:20px; padding:18px; border-radius:14px; margin:8px 0 6px; }
-  .small { text-align:center; color:var(--muted); font-size:14px; margin:0 0 32px; }
-  ol { list-style:none; padding:0; margin:0; counter-reset:s; }
-  ol > li { counter-increment:s; position:relative; padding:14px 0 14px 48px; border-top:1px solid var(--line); }
-  [dir=rtl] ol > li { padding:14px 48px 14px 0; }
-  ol > li::before { content:counter(s); position:absolute; left:0; top:13px; width:32px; height:32px; border-radius:50%; background:var(--deep); color:var(--gold); text-align:center; line-height:32px; font-weight:600; }
-  [dir=rtl] ol > li::before { left:auto; right:0; }
-  b { color:#fff; }
-  .path { background:var(--deep); border-radius:6px; padding:1px 6px; }
-  details { border-top:1px solid var(--line); padding:12px 0; }
-  summary { cursor:pointer; font-weight:600; }
-  details p { color:var(--muted); margin:8px 0 0; }
-  .shots { display:flex; gap:10px; overflow-x:auto; padding:28px 0 8px; scroll-snap-type:x mandatory; }
-  .shots img { height:340px; border-radius:14px; scroll-snap-align:start; }
-  footer { text-align:center; color:var(--muted); font-size:14px; margin-top:32px; }
-  footer a { color:var(--gold); }
-  [hidden] { display:none !important; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--cream);
+    color: var(--ink);
+    font: 17px/1.7 "Noto Sans Arabic", "Noto Sans", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  [dir="ltr"] body {
+    font-family: "Noto Sans", system-ui, -apple-system, sans-serif;
+    font-size: 16.5px;
+    line-height: 1.65;
+  }
+  h1, h2, h3 {
+    margin: 0;
+    font-family: "Noto Naskh Arabic", "Noto Serif", serif;
+    line-height: 1.28;
+    letter-spacing: -0.01em;
+  }
+  [dir="ltr"] h1, [dir="ltr"] h2, [dir="ltr"] h3 {
+    font-family: "Noto Serif", Georgia, serif;
+  }
+  img { max-width: 100%; height: auto; display: block; }
+  a { color: inherit; }
+  [hidden] { display: none !important; }
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  /* Sticky Top Bar */
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(15, 61, 51, 0.96);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(247, 244, 238, 0.12);
+    color: var(--on-hero);
+  }
+  .nav-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 68px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 20px;
+  }
+  .brand img { width: 34px; height: 34px; border-radius: 9px; }
+  .ver {
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(201, 162, 74, 0.2);
+    color: var(--gold);
+    border: 1px solid rgba(201, 162, 74, 0.45);
+    padding: 2px 9px;
+    border-radius: 999px;
+  }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    font-size: 15px;
+    color: var(--on-hero-muted);
+  }
+  .nav-links a { text-decoration: none; transition: color .15s; }
+  .nav-links a:hover { color: #fff; }
+  .lang-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--gold);
+    color: var(--hero-deep);
+    border: 2px solid #e5c678;
+    border-radius: 999px;
+    padding: 8px 18px;
+    font: 700 15px/1 "Noto Sans", "Noto Sans Arabic", sans-serif;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    transition: transform .15s, background .15s;
+    white-space: nowrap;
+  }
+  .lang-btn:hover { background: #d9b55d; transform: translateY(-1px); }
+  .lang-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+  /* Hero */
+  .hero {
+    background: radial-gradient(circle at 20% 20%, #155346 0%, var(--hero) 52%, var(--hero-deep) 100%);
+    color: var(--on-hero);
+    padding: 52px 0 64px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 44px;
+    align-items: center;
+  }
+  .hero-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(247, 244, 238, 0.1);
+    border: 1px solid rgba(247, 244, 238, 0.18);
+    color: var(--gold);
+    padding: 6px 15px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 18px;
+  }
+  .hero h1 {
+    font-size: clamp(34px, 5vw, 52px);
+    color: #fff;
+    margin-bottom: 14px;
+  }
+  .hero-sub {
+    font-size: 19px;
+    color: var(--on-hero-muted);
+    margin: 0 0 28px;
+    max-width: 560px;
+  }
+  .cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: var(--gold);
+    color: var(--hero-deep);
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 18px;
+    padding: 16px 28px;
+    border-radius: 16px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+    transition: transform .15s, background .15s;
+  }
+  .btn-primary:hover { background: #d9b55d; transform: translateY(-2px); }
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: rgba(247, 244, 238, 0.1);
+    color: #fff;
+    border: 1px solid rgba(247, 244, 238, 0.25);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 16px;
+    padding: 15px 22px;
+    border-radius: 16px;
+    transition: background .15s;
+  }
+  .btn-secondary:hover { background: rgba(247, 244, 238, 0.18); }
+  .hero-meta {
+    font-size: 14px;
+    color: var(--on-hero-muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    margin: 0;
+  }
+  .hero-phones {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+  }
+  .phone-frame {
+    width: 215px;
+    background: #101614;
+    border-radius: 28px;
+    padding: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 24px 50px rgba(0, 0, 0, 0.36);
+  }
+  .phone-frame.secondary {
+    width: 185px;
+    transform: translateY(18px);
+    opacity: 0.96;
+  }
+  .phone-frame img {
+    border-radius: 22px;
+    width: 100%;
+  }
+
+  /* Sections */
+  section.block { padding: 64px 0; }
+  section.block.alt { background: var(--surface-alt); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .sec-head {
+    max-width: 720px;
+    margin: 0 auto 38px;
+    text-align: center;
+  }
+  .sec-eyebrow {
+    display: inline-block;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--emerald);
+    background: var(--emerald-soft);
+    padding: 4px 14px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .sec-head h2 { font-size: clamp(28px, 3.6vw, 38px); color: var(--hero); margin-bottom: 10px; }
+  .sec-head p { margin: 0; color: var(--muted); font-size: 17px; }
+
+  /* Features Grid */
+  .features {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+  .feat {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow);
+  }
+  .feat-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    background: var(--emerald-soft);
+    color: var(--emerald);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    margin-bottom: 14px;
+  }
+  .feat h3 { font-size: 20px; color: var(--hero); margin-bottom: 8px; }
+  .feat p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .badge-new {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--gold-soft);
+    color: var(--gold-dark);
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-inline-start: 6px;
+    vertical-align: middle;
+  }
+
+  /* App Screenshots Strip */
+  .gallery {
+    display: flex;
+    gap: 18px;
+    overflow-x: auto;
+    padding: 8px 4px 20px;
+    scroll-snap-type: x mandatory;
+  }
+  .shot-card {
+    flex: 0 0 235px;
+    scroll-snap-align: start;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 10px 10px 14px;
+    box-shadow: var(--shadow);
+    text-align: center;
+  }
+  .shot-card img {
+    width: 100%;
+    border-radius: 16px;
+    cursor: zoom-in;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+  }
+  .shot-card figcaption {
+    margin-top: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--hero);
+  }
+
+  /* Video Card */
+  .video-card {
+    background: var(--hero);
+    color: var(--on-hero);
+    border-radius: 26px;
+    padding: 24px;
+    margin-bottom: 36px;
+    box-shadow: 0 18px 40px rgba(15, 61, 51, 0.18);
+  }
+  .video-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .video-head h3 { font-size: 24px; color: #fff; }
+  .video-head span {
+    background: rgba(201, 162, 74, 0.2);
+    color: var(--gold);
+    padding: 5px 13px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .video-card video {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 16px;
+    background: #081c17;
+    display: block;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  /* Visual Install Steps */
+  .steps-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+  .step-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 22px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .step-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .step-num {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--hero);
+    color: var(--gold);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+  }
+  .step-card h3 { font-size: 20px; color: var(--hero); margin-bottom: 6px; }
+  .step-card p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .path {
+    display: inline-block;
+    background: var(--emerald-soft);
+    color: var(--hero);
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .step-shots {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 6px;
+  }
+  .step-shots img {
+    width: 100%;
+    max-height: 340px;
+    object-fit: cover;
+    object-position: top;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    cursor: zoom-in;
+    background: #141716;
+  }
+  .step-shots img.center { object-position: center; }
+  .step-shots img.contain { object-fit: contain; background: #1e1e1e; padding: 14px; }
+  .step-note {
+    background: var(--gold-soft);
+    color: #4a3810;
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 14.5px;
+    font-weight: 600;
+  }
+
+  /* FAQ */
+  .faq-list { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  details.faq {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px 22px;
+    box-shadow: 0 4px 14px rgba(15, 61, 51, 0.04);
+  }
+  details.faq summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 18px;
+    color: var(--hero);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  details.faq summary::after {
+    content: "+";
+    font-size: 22px;
+    color: var(--emerald);
+    font-weight: 700;
+  }
+  details.faq[open] summary::after { content: "−"; }
+  details.faq p { margin: 12px 0 0; color: var(--muted); font-size: 16px; }
+
+  /* Bottom CTA & Footer */
+  .bottom-cta {
+    background: var(--hero);
+    color: var(--on-hero);
+    border-radius: 28px;
+    padding: 40px 28px;
+    text-align: center;
+    margin-top: 20px;
+  }
+  .bottom-cta h2 { color: #fff; font-size: 32px; margin-bottom: 10px; }
+  .bottom-cta p { color: var(--on-hero-muted); margin: 0 auto 24px; max-width: 560px; }
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 14.5px;
+    padding: 36px 20px 52px;
+  }
+  footer a { color: var(--emerald); font-weight: 600; text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  /* Lightbox for zoomed screenshots */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(9, 25, 21, 0.88);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    cursor: zoom-out;
+  }
+  .lightbox img {
+    max-width: 92vw;
+    max-height: 90vh;
+    border-radius: 18px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  }
+
+  @media (max-width: 900px) {
+    .hero-grid { grid-template-columns: 1fr; text-align: center; }
+    .hero-sub { margin-left: auto; margin-right: auto; }
+    .cta-row, .hero-meta { justify-content: center; }
+    .features { grid-template-columns: repeat(2, 1fr); }
+    .steps-grid { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+  }
+  @media (max-width: 600px) {
+    .features { grid-template-columns: 1fr; }
+    .phone-frame { width: 165px; border-radius: 22px; }
+    .phone-frame.secondary { width: 145px; }
+    .btn-primary, .btn-secondary { width: 100%; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <div class="lang"><button id="toggle" type="button">العربية</button></div>
 
-  <section data-lang="en">
-    <header>
-      <img src="mosque.png" alt="">
-      <h1>Salah</h1>
-      <p class="tag">puts your phone down for you at the adhan</p>
-      <p class="free">Free. No ads. No account. No tracking. Nothing to buy.</p>
-    </header>
-
-    <a class="dl" href="https://github.com/rdn91/salah-app/releases/latest/download/salah.apk">Download Salah for Android</a>
-    <p class="small">Android 8 or newer · about 7 MB · always the newest version</p>
-
-    <h2>How to install</h2>
-    <ol>
-      <li>Tap <b>Download</b> above, then open the file when it finishes (from the notification, or <span class="path">Files → Downloads</span>).</li>
-      <li>If Android asks, allow your browser to <b>install unknown apps</b>, then tap <b>Install</b>.</li>
-      <li>If you see <b>"More details"</b>, tap it, then <b>Install anyway</b>. Done, skip to step 6.</li>
-      <li>If it says the app was <b>blocked</b> with no "Install anyway", pause Play Protect for a minute:
-        open the <b>Play Store</b> → tap your <b>profile picture</b> (top right) → <b>Play Protect</b> → <b>⚙ settings</b> (top right) → turn off <b>Scan apps with Play Protect</b>. Then open the file again and install.</li>
-      <li><b>Turn Play Protect back on</b> in the same place. Please don't skip this: it protects you from real harmful apps.</li>
-      <li>Open Salah and follow the setup. If the switch for the block screen is greyed out: <span class="path">Settings → Apps → Salah → ⋮ → Allow restricted settings</span>, then try again.</li>
-    </ol>
-
-    <h2>Why does Android warn me?</h2>
-    <details open>
-      <summary>Is it safe?</summary>
-      <p>Salah isn't on the Play Store yet, and its block screen uses Android's Accessibility feature to stay on top of your other apps during prayer time. Google blocks apps from outside the Play Store that ask for Accessibility, because scam apps misuse it. Salah only uses it to see which app is open while a prayer is due. The full source code is public, so anyone can check every line.</p>
-    </details>
-    <details>
-      <summary>What does it do?</summary>
-      <p>At the adhan the full call to prayer plays and your phone pauses until you mark that you prayed. Busy? "Remind me in 10 minutes" brings it back. It also includes full Morning &amp; Evening Adhkar with tap counters and an optional daily block, tracks your prayers week by week, helps you read the whole Quran a little each day, and shows your next prayer on a widget and in the notification bar. English and Arabic.</p>
-    </details>
-    <details>
-      <summary>Why is it free?</summary>
-      <p>It's made for the ummah, to help each of us stop missing prayers. No pay walls, nothing in return. If it helps you, share it.</p>
-    </details>
-  </section>
-
-  <section data-lang="ar" dir="rtl" hidden>
-    <header>
-      <img src="mosque.png" alt="">
-      <h1>صلاة</h1>
-      <p class="tag">يضع هاتفك جانبًا عنك عند الأذان</p>
-      <p class="free">مجاني. بلا إعلانات ولا حساب ولا تتبع. لا شيء للشراء.</p>
-    </header>
-
-    <a class="dl" href="https://github.com/rdn91/salah-app/releases/latest/download/salah.apk">حمّل تطبيق صلاة لأندرويد</a>
-    <p class="small">أندرويد 8 أو أحدث · حوالي 7 ميغابايت · دائمًا أحدث إصدار</p>
-
-    <h2>طريقة التثبيت</h2>
-    <ol>
-      <li>اضغط <b>تحميل</b> في الأعلى، ثم افتح الملف عند انتهاء التحميل (من الإشعار، أو من <span class="path">الملفات ← التنزيلات</span>).</li>
-      <li>إذا طلب أندرويد ذلك، اسمح للمتصفح <b>بتثبيت التطبيقات غير المعروفة</b>، ثم اضغط <b>تثبيت</b>.</li>
-      <li>إذا ظهر <b>«مزيد من التفاصيل»</b>، اضغط عليه ثم <b>التثبيت على أي حال</b>. انتهيت، انتقل إلى الخطوة 6.</li>
-      <li>إذا ظهر أن التطبيق <b>محظور</b> بدون خيار «التثبيت على أي حال»، أوقف Play Protect لدقيقة:
-        افتح <b>متجر Play</b> ← اضغط <b>صورة حسابك</b> (أعلى الشاشة) ← <b>Play Protect</b> ← <b>⚙ الإعدادات</b> ← أوقف <b>فحص التطبيقات باستخدام Play Protect</b>. ثم افتح الملف مرة أخرى وثبّته.</li>
-      <li><b>أعد تشغيل Play Protect</b> من المكان نفسه. لا تتجاوز هذه الخطوة، فهي تحميك من التطبيقات الضارة الحقيقية.</li>
-      <li>افتح صلاة واتبع خطوات الإعداد. إذا كان مفتاح شاشة الحظر رماديًا: <span class="path">الإعدادات ← التطبيقات ← صلاة ← ⋮ ← السماح بالإعدادات المقيدة</span>، ثم حاول مرة أخرى.</li>
-    </ol>
-
-    <h2>لماذا يحذرني أندرويد؟</h2>
-    <details open>
-      <summary>هل التطبيق آمن؟</summary>
-      <p>صلاة ليس على متجر Play بعد، وشاشة الحظر فيه تستخدم ميزة «تسهيل الاستخدام» في أندرويد لتبقى فوق تطبيقاتك الأخرى وقت الصلاة. تحظر Google التطبيقات من خارج المتجر التي تطلب هذه الميزة لأن تطبيقات الاحتيال تسيء استخدامها. صلاة يستخدمها فقط لمعرفة التطبيق المفتوح عند حلول وقت الصلاة. الكود المصدري كاملًا منشور للجميع، ويمكن لأي أحد مراجعة كل سطر.</p>
-    </details>
-    <details>
-      <summary>ماذا يفعل التطبيق؟</summary>
-      <p>عند الأذان يُرفع الأذان كاملًا ويتوقف هاتفك حتى تسجّل أنك صليت. مشغول؟ «ذكّرني بعد 10 دقائق» يعيده إليك. ويضم أذكار الصباح والمساء كاملة مع عدّاد للذكر وخيار قفل يومي للمواظبة عليها، ويتابع صلواتك أسبوعًا بعد أسبوع، ويساعدك على ختم القرآن قليلًا كل يوم، ويعرض صلاتك القادمة في أداة على الشاشة وفي شريط الإشعارات. بالعربية والإنجليزية.</p>
-    </details>
-    <details>
-      <summary>لماذا هو مجاني؟</summary>
-      <p>صُنع للأمة، ليساعد كل واحد منا على ألا تفوته صلاة. بلا اشتراكات ولا مقابل. إن نفعك فشاركه، صدقة جارية.</p>
-    </details>
-  </section>
-
-  <div class="shots">
-    <img src="screenshots/today.png" alt="Today's prayer times">
-    <img src="screenshots/progress.png" alt="Weekly progress">
-    <img src="screenshots/quran.png" alt="Quran reading plan">
-    <img src="screenshots/today-arabic.png" alt="The app in Arabic">
+<nav class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#">
+      <img src="mosque.png" alt="Salah">
+      <span data-lang="ar">صلاة</span>
+      <span data-lang="en" hidden>Salah</span>
+      <span class="ver">v1.4.0</span>
+    </a>
+    <div class="nav-links" data-lang="ar">
+      <a href="#features-ar">المزايا</a>
+      <a href="#screens-ar">صور التطبيق</a>
+      <a href="#install-ar">طريقة التثبيت</a>
+      <a href="#faq-ar">الأسئلة الشائعة</a>
+    </div>
+    <div class="nav-links" data-lang="en" hidden>
+      <a href="#features-en">Features</a>
+      <a href="#screens-en">Screenshots</a>
+      <a href="#install-en">How to install</a>
+      <a href="#faq-en">FAQ</a>
+    </div>
+    <button id="langToggle" class="lang-btn" type="button" aria-label="Switch language">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+      </svg>
+      <span id="langLabel">English</span>
+    </button>
   </div>
+</nav>
 
-  <footer>
-    Open source · <a href="https://github.com/rdn91/salah-app">Source code</a> · <a href="https://github.com/rdn91/salah-app/releases">All versions</a>
-  </footer>
-</main>
+<!-- ===================== ARABIC (DEFAULT) ===================== -->
+<div data-lang="ar" dir="rtl">
+  <header class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="hero-pill">مجاني 100% · مفتوح المصدر · بلا إعلانات ولا تتبع</div>
+        <h1>صلاة — يضع هاتفك جانبًا عنك عند الأذان</h1>
+        <p class="hero-sub">يُرفع الأذان كاملًا بلا انقطاع، ويُوقف هاتفك حتى تصلّي، ويذكّرك قبل إقامة المسجد، ويعينك على أذكار الصباح والمساء وختمة القرآن كل يوم.</p>
+        <div class="cta-row">
+          <a class="btn-primary" href="https://github.com/rdn91/salah-app/releases/latest/download/salah.apk">⬇ حمّل تطبيق صلاة لأندرويد</a>
+          <a class="btn-secondary" href="#install-ar">▶ شاهد طريقة التثبيت</a>
+        </div>
+        <p class="hero-meta">
+          <span>الإصدار 1.4.0</span>
+          <span>· أندرويد 8 أو أحدث</span>
+          <span>· 6.5 ميغابايت فقط</span>
+          <span>· يعمل دون إنترنت</span>
+        </p>
+      </div>
+      <div class="hero-phones">
+        <div class="phone-frame">
+          <img src="screenshots/today-arabic.png" alt="شاشة اليوم ومواقيت الإقامة في تطبيق صلاة">
+        </div>
+        <div class="phone-frame secondary">
+          <img src="screenshots/lock-prayer-arabic.png" alt="شاشة إيقاف الهاتف وقت الصلاة">
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section id="features-ar" class="block">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-eyebrow">مصمم للمواظبة والخشوع</span>
+        <h2>كل ما يعينك على الصلاة والذكر والقرآن في تطبيق واحد هادئ</h2>
+        <p>كل البيانات والمواقيت تُحسب وتُحفظ على هاتفك فقط — بلا حساب، بلا اشتراكات، وبلا أي تتبع.</p>
+      </div>
+      <div class="features">
+        <article class="feat">
+          <div class="feat-icon">🔒</div>
+          <h3>قفل الهاتف حتى تصلّي <span class="badge-new">محسّن</span></h3>
+          <p>تظهر شاشة الصلاة فوق كل التطبيقات وتبقى مستمرة حتى تضغط «صلّيت» أو تؤجلها — وإن استيقظت متأخرًا بعد الفجر تظل تذكّرك حتى يحين الظهر فتتحوّل تلقائيًا للظهر. المكالمات متاحة دائمًا.</p>
+        </article>
+        <article class="feat">
+          <div class="feat-icon">🕌</div>
+          <h3>مواقيت الإقامة والتذكير قبلها <span class="badge-new">جديد</span></h3>
+          <p>يعرض وقت إقامة كل صلاة (الفجر +30، الظهر +25، العصر +20، المغرب +7، العشاء +20) مع تعديل حر لكل صلاة، ويذكّرك قبل الإقامة بـ 10 دقائق أو بالمدة التي تختارها لتلحق الجماعة.</p>
+        </article>
+        <article class="feat">
+          <div class="feat-icon">🔊</div>
+          <h3>الأذان كاملًا بلا انقطاع <span class="badge-new">محسّن</span></h3>
+          <p>يصدح الأذان كاملًا حتى نهايته عبر قناة المنبّه ولا يوقفه انطفاء الشاشة أو وصول الإشعارات. يتوقف فقط بزر الصوت أو زر الإيقاف أو عند تسجيل الصلاة.</p>
+        </article>
+        <article class="feat">
+          <div class="feat-icon">📖</div>
+          <h3>قفل ختمة القرآن <span class="badge-new">جديد</span></h3>
+          <p>اختر وتيرة ختمتك (30 أو 60 أو 90 يومًا) وفعّل قفل القرآن في <b>وقت محدد يوميًا</b> أو <b>عشوائيًا خلال اليوم</b>؛ تقرأ وردك مباشرة من الشاشة فيُفتح الهاتف تلقائيًا.</p>
+        </article>
+        <article class="feat">
+          <div class="feat-icon">☀️</div>
+          <h3>أذكار الصباح والمساء</h3>
+          <p>الأذكار الصحيحة كاملة مع عدّاد لمس مريح للذكر، وتستغرق ٥ دقائق فقط، مع خيار قفل يومي للمواظبة عليها صباحًا ومساءً.</p>
+        </article>
+        <article class="feat">
+          <div class="feat-icon">📊</div>
+          <h3>التقدّم والقبلة وأداة الشاشة</h3>
+          <p>تابع سلسلتك اليومية، ومخطط آخر ٤ أسابيع، وبوصلة القبلة، وأداة الشاشة الرئيسية، والعد التنازلي الدائم في شريط الإشعارات.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="screens-ar" class="block alt">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-eyebrow">الإصدار 1.4.0</span>
+        <h2>لقطات حقيقية من داخل التطبيق</h2>
+        <p>اضغط على أي صورة لتكبيرها.</p>
+      </div>
+      <div class="gallery">
+        <figure class="shot-card"><img data-zoom src="screenshots/today-arabic.png" alt="شاشة اليوم"><figcaption>اليوم · الأذان والإقامة</figcaption></figure>
+        <figure class="shot-card"><img data-zoom src="screenshots/adhkar-card-arabic.png" alt="بطاقة الأذكار"><figcaption>مواقيت الإقامة والأذكار</figcaption></figure>
+        <figure class="shot-card"><img data-zoom src="screenshots/lock-prayer-arabic.png" alt="قفل الصلاة"><figcaption>شاشة قفل الصلاة</figcaption></figure>
+        <figure class="shot-card"><img data-zoom src="screenshots/lock-quran-arabic.png" alt="قفل ختمة القرآن"><figcaption>شاشة قفل ختمة القرآن</figcaption></figure>
+        <figure class="shot-card"><img data-zoom src="screenshots/adhkar-arabic.png" alt="أذكار الصباح والمساء"><figcaption>أذكار الصباح والمساء</figcaption></figure>
+        <figure class="shot-card"><img data-zoom src="screenshots/quran-arabic.png" alt="ختمة القرآن"><figcaption>متابعة ختمة القرآن</figcaption></figure>
+        <figure class="shot-card"><img data-zoom src="screenshots/progress-arabic.png" alt="التقدم"><figcaption>سجل الصلاة والتقدّم</figcaption></figure>
+        <figure class="shot-card"><img data-zoom src="screenshots/settings-arabic.png" alt="الإعدادات"><figcaption>إعدادات القفل والإقامة</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="install-ar" class="block">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-eyebrow">دليل مرئي كامل</span>
+        <h2>طريقة التثبيت بالفيديو والصور خطوة بخطوة</h2>
+        <p>لأن صلاة يُثبّت مباشرة من خارج متجر Play، قد يظهر تحذير من أندرويد. اتبع هذه الخطوات البسيطة في أقل من دقيقتين.</p>
+      </div>
+
+      <div class="video-card">
+        <div class="video-head">
+          <h3>🎬 فيديو توضيحي: كيف تثبّت تطبيق صلاة وتفعّل القفل</h3>
+          <span>28 ثانية · خطوة بخطوة</span>
+        </div>
+        <video controls playsinline preload="metadata" poster="install/video-poster-ar.jpg">
+          <source src="install-guide-ar.mp4" type="video/mp4">
+        </video>
+      </div>
+
+      <div class="steps-grid">
+        <article class="step-card">
+          <div class="step-top">
+            <div class="step-num">1</div>
+            <div>
+              <h3>حمّل الملف واسمح بالتثبيت من المتصفح</h3>
+              <p>اضغط <b>حمّل تطبيق صلاة</b> بالأعلى، ثم افتح ملف <b>salah.apk</b> من الإشعار أو من <span class="path">الملفات ← التنزيلات</span>. إذا طلب أندرويد ذلك، فعّل <b>السماح من هذا المصدر</b> ثم اضغط <b>تثبيت</b>.</p>
+            </div>
+          </div>
+          <div class="step-shots">
+            <img data-zoom src="install/step-unknown-apps.png" alt="السماح بتثبيت التطبيقات غير المعروفة">
+          </div>
+        </article>
+
+        <article class="step-card">
+          <div class="step-top">
+            <div class="step-num">2</div>
+            <div>
+              <h3>اضغط «مزيد من التفاصيل» ثم «التثبيت على أي حال»</h3>
+              <p>إذا ظهرت نافذة <b>Google Play Protect</b>، لا تضغط «حسنًا»؛ بل اضغط على عبارة <b>مزيد من التفاصيل (More details)</b> ثم اضغط <b>التثبيت على أي حال (Install anyway)</b>. إذا اكتمل التثبيت انتقل مباشرة للخطوة 4.</p>
+            </div>
+          </div>
+          <div class="step-shots">
+            <img data-zoom class="center" src="install/step-more-details.png" alt="اضغط مزيد من التفاصيل">
+            <img data-zoom class="center" src="install/step-install-anyway.png" alt="اضغط التثبيت على أي حال">
+          </div>
+        </article>
+
+        <article class="step-card">
+          <div class="step-top">
+            <div class="step-num">3</div>
+            <div>
+              <h3>إذا لم يظهر «التثبيت على أي حال»: أوقف Play Protect لدقيقة</h3>
+              <p>افتح <b>متجر Play</b> ← اضغط <b>صورة حسابك</b> ← <b>Play Protect</b> ← أيقونة <b>⚙ الإعدادات</b> ← أوقف <b>فحص التطبيقات باستخدام Play Protect</b> مؤقتًا، ثم افتح ملف <b>salah.apk</b> وثبّته.</p>
+            </div>
+          </div>
+          <div class="step-note">⚠️ مهم جدًا: بعد انتهاء تثبيت صلاة، أعد تشغيل Play Protect من المكان نفسه فورًا لحماية هاتفك.</div>
+          <div class="step-shots">
+            <img data-zoom src="install/step-play-protect.png" alt="شاشة Play Protect">
+            <img data-zoom src="install/step-play-protect-settings.png" alt="إعدادات Play Protect">
+          </div>
+        </article>
+
+        <article class="step-card">
+          <div class="step-top">
+            <div class="step-num">4</div>
+            <div>
+              <h3>السماح بالإعدادات المقيدة (لأندرويد 13 فأحدث)</h3>
+              <p>افتح تطبيق صلاة واتبع خطوات الإعداد. إذا ظهرت رسالة <b>إعداد مقيد (Restricted setting)</b> وكان مفتاح القفل رماديًا، افتح <span class="path">الإعدادات ← التطبيقات ← صلاة ← ⋮ ← السماح بالإعدادات المقيدة</span>.</p>
+            </div>
+          </div>
+          <div class="step-shots">
+            <img data-zoom class="contain" src="install/step-restricted.png" alt="رسالة الإعداد المقيد">
+            <img data-zoom src="install/step-app-info.png" alt="معلومات تطبيق صلاة">
+          </div>
+        </article>
+
+        <article class="step-card" style="grid-column: 1 / -1;">
+          <div class="step-top">
+            <div class="step-num">5</div>
+            <div>
+              <h3>فعّل «قفل الصلاة» في إمكانية الوصول — وانتهيت!</h3>
+              <p>عد إلى <span class="path">الإعدادات ← إمكانية الوصول ← التطبيقات المحمّلة ← قفل الصلاة</span> وفعّل المفتاح. الآن يعمل قفل الصلاة والأذكار وختمة القرآن تلقائيًا ومجانًا بالكامل.</p>
+            </div>
+          </div>
+          <div class="step-shots" style="grid-template-columns: repeat(auto-fit, minmax(200px, 240px)); justify-content: center;">
+            <img data-zoom src="install/step-accessibility-list.png" alt="قائمة إمكانية الوصول">
+            <img data-zoom src="install/step-accessibility-toggle.png" alt="تشغيل قفل الصلاة">
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq-ar" class="block alt">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-eyebrow">الشفافية والأمان</span>
+        <h2>لماذا يحذّرني أندرويد؟ وهل التطبيق آمن؟</h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq" open>
+          <summary>هل التطبيق آمن؟ ولماذا يظهر تحذير Play Protect؟</summary>
+          <p>نعم، التطبيق آمن تمامًا ومفتوح المصدر 100%. تحذّر Google تلقائيًا من أي تطبيق مُحمّل من خارج متجر Play ويطلب صلاحية «إمكانية الوصول» (التي يحتاجها صلاة فقط ليبقى فوق تطبيقاتك وقت الصلاة أو الورد اليومي). صلاة لا يقرأ أي محتوى من شاشتك ولا يرسل أي بيانات لأي خادم — والكود المصدري كاملًا منشور على GitHub ويمكن لأي شخص مراجعته سطرًا بسطر.</p>
+        </details>
+        <details class="faq">
+          <summary>ماذا لو استيقظت متأخرًا بعد الفجر أو جاءت مكالمة؟</summary>
+          <p>تبقى شاشة قفل الفجر ظاهرة طوال الوقت حتى تسجّل أنك صليت أو تؤجلها، وإذا حان الظهر تنتقل تلقائيًا إلى صلاة الظهر. أما المكالمات الهاتفية ومكالمات الطوارئ فتصلك دائمًا ولا يحجبها القفل أبدًا.</p>
+        </details>
+        <details class="faq">
+          <summary>لماذا صلاة مجاني بالكامل وبلا إعلانات؟</summary>
+          <p>صُنع صلاة لوجه الله ولخدمة الأمة، ليعين كل واحد منا على المحافظة على صلاته وأذكاره وورده من القرآن. بلا اشتراكات ولا إعلانات ولا تتبع. إن نفعك فشاركه مع من تحب، ليكون صدقة جارية.</p>
+        </details>
+      </div>
+
+      <div class="bottom-cta">
+        <h2>ابدأ اليوم مع صلاة 1.4.0</h2>
+        <p>دقيقتان للإعداد، ورفيق يومي هادئ يعينك على الصلاة في وقتها وختم القرآن.</p>
+        <a class="btn-primary" href="https://github.com/rdn91/salah-app/releases/latest/download/salah.apk">⬇ حمّل تطبيق صلاة الآن (APK)</a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ===================== ENGLISH ===================== -->
+<div data-lang="en" dir="ltr" hidden>
+  <header class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="hero-pill">100% Free · Open Source · No Ads · No Tracking</div>
+        <h1>Salah — puts your phone down for you at the adhan</h1>
+        <p class="hero-sub">Plays the full adhan uninterrupted, pauses your phone until you pray, reminds you before mosque Iqamah, and helps you keep up with Morning &amp; Evening Adhkar and your daily Quran Khatm.</p>
+        <div class="cta-row">
+          <a class="btn-primary" href="https://github.com/rdn91/salah-app/releases/latest/download/salah.apk">⬇ Download Salah for Android</a>
+          <a class="btn-secondary" href="#install-en">▶ Watch install guide</a>
+        </div>
+        <p class="hero-meta">
+          <span>Version 1.4.0</span>
+          <span>· Android 8 or newer</span>
+          <span>· 6.5 MB</span>
+          <span>· Works offline</span>
+        </p>
+      </div>
+      <div class="hero-phones">
+        <div class="phone-frame">
+          <img src="screenshots/today.png" alt="Today's prayer and Iqamah times in Salah">
+        </div>
+        <div class="phone-frame secondary">
+          <img src="screenshots/lock-prayer-arabic.png" alt="Salah prayer pause screen">
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section id="features-en" class="block">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-eyebrow">Built for consistency</span>
+        <h2>Everything you need for daily prayer, adhkar, and Quran in one calm app</h2>
+        <p>All prayer times and logs stay strictly on your phone — no account, no paywalls, no tracking.</p>
+      </div>
+      <div class="features">
+        <article class="feat">
+          <div class="feat-icon">🔒</div>
+          <h3>Persistent prayer block <span class="badge-new">Improved</span></h3>
+          <p>Stays on top of other apps until you tap <b>I prayed</b> or snooze it — even if you wake up at 10 AM after Fajr, it persists until Dhuhr arrives and then switches to Dhuhr. Phone calls always get through.</p>
+        </article>
+        <article class="feat">
+          <div class="feat-icon">🕌</div>
+          <h3>Iqamah times &amp; countdown <span class="badge-new">New</span></h3>
+          <p>Displays mosque Iqamah times (default Fajr +30, Dhuhr +25, Asr +20, Maghrib +7, Isha +20 — all adjustable per prayer) and reminds you 10 minutes (or your choice) before Iqamah starts.</p>
+        </article>
+        <article class="feat">
+          <div class="feat-icon">🔊</div>
+          <h3>Full uninterrupted adhan <span class="badge-new">Fixed</span></h3>
+          <p>Plays the complete adhan on the alarm channel. Screen timeout and incoming notifications never cut it short; stop it anytime with a volume key or the notification button.</p>
+        </article>
+        <article class="feat">
+          <div class="feat-icon">📖</div>
+          <h3>Quran Khatm phone block <span class="badge-new">New</span></h3>
+          <p>Pick a 30, 60, or 90-day Khatm pace and optionally pause your phone either at a <b>specific daily time</b> or at a <b>random time across the day</b> until you finish today's ayahs.</p>
+        </article>
+        <article class="feat">
+          <div class="feat-icon">☀️</div>
+          <h3>Morning &amp; Evening Adhkar</h3>
+          <p>Complete authentic set in Arabic and English with haptic tap counters (~5 minutes), plus an optional daily phone block to build the habit.</p>
+        </article>
+        <article class="feat">
+          <div class="feat-icon">📊</div>
+          <h3>Progress, Qibla &amp; Widget</h3>
+          <p>Track streaks, 4-week consistency grids, Qibla compass, home-screen widget, and an always-on countdown notification.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="screens-en" class="block alt">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-eyebrow">Version 1.4.0</span>
+        <h2>Real screenshots from inside Salah</h2>
+        <p>Tap any screenshot to view it full size.</p>
+      </div>
+      <div class="gallery">
+        <figure class="shot-card"><img data-zoom src="screenshots/today.png" alt="Today screen"><figcaption>Today · Adhan &amp; Iqamah</figcaption></figure>
+        <figure class="shot-card"><img data-zoom src="screenshots/settings.png" alt="Settings screen"><figcaption>Prayer, Adhkar &amp; Quran blocks</figcaption></figure>
+        <figure class="shot-card"><img data-zoom src="screenshots/quran.png" alt="Quran Khatm"><figcaption>Quran Khatm tracker</figcaption></figure>
+        <figure class="shot-card"><img data-zoom src="screenshots/progress.png" alt="Weekly progress"><figcaption>Streaks &amp; 4-week grid</figcaption></figure>
+        <figure class="shot-card"><img data-zoom src="screenshots/today-arabic.png" alt="Arabic UI"><figcaption>Full Arabic RTL mode</figcaption></figure>
+        <figure class="shot-card"><img data-zoom src="screenshots/lock-quran-arabic.png" alt="Quran Khatm block"><figcaption>Quran Khatm lock screen</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="install-en" class="block">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-eyebrow">Visual step-by-step guide</span>
+        <h2>How to install Salah (Video &amp; Screenshots)</h2>
+        <p>Because Salah is downloaded directly outside the Play Store, Android shows a few security prompts. Follow these quick steps — it takes under two minutes.</p>
+      </div>
+
+      <div class="video-card">
+        <div class="video-head">
+          <h3>🎬 Walkthrough Video: Install Salah &amp; Enable Prayer Lock</h3>
+          <span>28 sec · Step-by-step</span>
+        </div>
+        <video controls playsinline preload="metadata" poster="install/video-poster-en.jpg">
+          <source src="install-guide-en.mp4" type="video/mp4">
+        </video>
+      </div>
+
+      <div class="steps-grid">
+        <article class="step-card">
+          <div class="step-top">
+            <div class="step-num">1</div>
+            <div>
+              <h3>Download &amp; allow installing unknown apps</h3>
+              <p>Tap <b>Download Salah</b> above, then open <b>salah.apk</b> from your notification or <span class="path">Files → Downloads</span>. If Android asks, turn on <b>Allow from this source</b> for your browser and tap <b>Install</b>.</p>
+            </div>
+          </div>
+          <div class="step-shots">
+            <img data-zoom src="install/step-unknown-apps.png" alt="Allow from this source in Android settings">
+          </div>
+        </article>
+
+        <article class="step-card">
+          <div class="step-top">
+            <div class="step-num">2</div>
+            <div>
+              <h3>Tap "More details", then "Install anyway"</h3>
+              <p>When Google Play Protect pops up, tap <b>More details</b> (not "Got it"), then tap <b>Install anyway</b>. If it finishes installing, skip straight to Step 4.</p>
+            </div>
+          </div>
+          <div class="step-shots">
+            <img data-zoom class="center" src="install/step-more-details.png" alt="Tap More details on Play Protect">
+            <img data-zoom class="center" src="install/step-install-anyway.png" alt="Tap Install anyway">
+          </div>
+        </article>
+
+        <article class="step-card">
+          <div class="step-top">
+            <div class="step-num">3</div>
+            <div>
+              <h3>If "Install anyway" isn't shown: pause Play Protect for a minute</h3>
+              <p>Open the <b>Play Store</b> → tap your <b>profile picture</b> → <b>Play Protect</b> → <b>⚙ Settings</b> → temporarily turn off <b>Scan apps with Play Protect</b>, then open <b>salah.apk</b> again and install.</p>
+            </div>
+          </div>
+          <div class="step-note">⚠️ Important: Turn Play Protect right back ON in the same place as soon as Salah is installed.</div>
+          <div class="step-shots">
+            <img data-zoom src="install/step-play-protect.png" alt="Google Play Protect home">
+            <img data-zoom src="install/step-play-protect-settings.png" alt="Scan apps with Play Protect toggle">
+          </div>
+        </article>
+
+        <article class="step-card">
+          <div class="step-top">
+            <div class="step-num">4</div>
+            <div>
+              <h3>Allow restricted settings (Android 13+)</h3>
+              <p>Open Salah and follow onboarding. If Android shows <b>Restricted setting</b> and greys out the block switch, go to <span class="path">Settings → Apps → Salah → ⋮ → Allow restricted settings</span>.</p>
+            </div>
+          </div>
+          <div class="step-shots">
+            <img data-zoom class="contain" src="install/step-restricted.png" alt="Restricted setting popup">
+            <img data-zoom src="install/step-app-info.png" alt="Salah App info screen">
+          </div>
+        </article>
+
+        <article class="step-card" style="grid-column: 1 / -1;">
+          <div class="step-top">
+            <div class="step-num">5</div>
+            <div>
+              <h3>Switch on "Salah prayer lock" in Accessibility — done!</h3>
+              <p>Go back to <span class="path">Settings → Accessibility → Downloaded apps → Salah prayer lock</span> and turn the switch ON. Prayer, Adhkar, and Quran Khatm blocking are now ready.</p>
+            </div>
+          </div>
+          <div class="step-shots" style="grid-template-columns: repeat(auto-fit, minmax(200px, 240px)); justify-content: center;">
+            <img data-zoom src="install/step-accessibility-list.png" alt="Accessibility downloaded apps list">
+            <img data-zoom src="install/step-accessibility-toggle.png" alt="Use Salah prayer lock switch">
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq-en" class="block alt">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-eyebrow">Transparency &amp; Safety</span>
+        <h2>Why does Android warn me? Is Salah safe?</h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq" open>
+          <summary>Is it safe? Why does Play Protect flag it?</summary>
+          <p>Yes — Salah is 100% open source and contains zero ads or tracking. Google automatically warns against sideloaded apps that request Accessibility access, which Salah only uses to know which app is open during prayer/adhkar/Quran time so it can pause distractions while keeping calls open. Every line of code is public on GitHub.</p>
+        </details>
+        <details class="faq">
+          <summary>What happens if I sleep past Fajr or get a phone call?</summary>
+          <p>Your prayer pause stays active until you tap I prayed or snooze it, and automatically updates to the next prayer (such as Dhuhr) when its time begins. Incoming calls and the emergency dialer are never blocked.</p>
+        </details>
+        <details class="faq">
+          <summary>Why is Salah completely free?</summary>
+          <p>It's built for the ummah to help each of us stop missing prayers and stay connected to the Quran. No paywalls, no ads, nothing in return. If it helps you, share it.</p>
+        </details>
+      </div>
+
+      <div class="bottom-cta">
+        <h2>Get Salah 1.4.0 for Android</h2>
+        <p>Two minutes to set up — a calm daily companion for prayer, iqamah, adhkar, and Quran.</p>
+        <a class="btn-primary" href="https://github.com/rdn91/salah-app/releases/latest/download/salah.apk">⬇ Download Salah APK</a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span data-lang="ar">برنامج حر ومفتوح المصدر (GNU GPL v3) · <a href="https://github.com/rdn91/salah-app">الكود المصدري</a> · <a href="https://github.com/rdn91/salah-app/releases">جميع الإصدارات</a></span>
+    <span data-lang="en" hidden>Free &amp; open-source software (GNU GPL v3) · <a href="https://github.com/rdn91/salah-app">Source code</a> · <a href="https://github.com/rdn91/salah-app/releases">All releases</a></span>
+  </div>
+</footer>
+
+<div id="lightbox" class="lightbox" hidden aria-hidden="true">
+  <img id="lightboxImg" src="" alt="">
+</div>
+
 <script>
-  const btn = document.getElementById('toggle');
-  function show(lang) {
-    document.querySelectorAll('[data-lang]').forEach(s => s.hidden = s.dataset.lang !== lang);
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    btn.textContent = lang === 'ar' ? 'English' : 'العربية';
-    try { localStorage.setItem('lang', lang); } catch (e) {}
+  const toggleBtn = document.getElementById('langToggle');
+  const langLabel = document.getElementById('langLabel');
+
+  function setLang(lang) {
+    const isAr = lang !== 'en';
+    const active = isAr ? 'ar' : 'en';
+    document.querySelectorAll('[data-lang]').forEach(el => {
+      el.hidden = el.dataset.lang !== active;
+    });
+    document.documentElement.lang = active;
+    document.documentElement.dir = isAr ? 'rtl' : 'ltr';
+    langLabel.textContent = isAr ? 'English' : 'العربية';
+    document.querySelectorAll('video').forEach(v => v.pause());
+    try { localStorage.setItem('salah_web_lang', active); } catch (e) {}
   }
-  btn.onclick = () => show(document.documentElement.lang === 'ar' ? 'en' : 'ar');
+
+  toggleBtn.addEventListener('click', () => {
+    setLang(document.documentElement.lang === 'ar' ? 'en' : 'ar');
+  });
+
+  // Arabic is the default language unless the user explicitly switched to English.
   let saved = null;
-  try { saved = localStorage.getItem('lang'); } catch (e) {}
-  show(saved || ((navigator.language || '').startsWith('ar') ? 'ar' : 'en'));
+  try { saved = localStorage.getItem('salah_web_lang'); } catch (e) {}
+  setLang(saved === 'en' ? 'en' : 'ar');
+
+  // Lightbox zoom for any screenshot
+  const lb = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lightboxImg');
+  document.querySelectorAll('[data-zoom]').forEach(img => {
+    img.addEventListener('click', () => {
+      lbImg.src = img.src;
+      lbImg.alt = img.alt;
+      lb.hidden = false;
+      lb.setAttribute('aria-hidden', 'false');
+    });
+  });
+  lb.addEventListener('click', () => {
+    lb.hidden = true;
+    lb.setAttribute('aria-hidden', 'true');
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !lb.hidden) {
+      lb.hidden = true;
+      lb.setAttribute('aria-hidden', 'true');
+    }
+  });
 </script>
 </body>
 </html>

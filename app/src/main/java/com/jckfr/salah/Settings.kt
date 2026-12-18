@@ -44,6 +44,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
@@ -56,11 +57,14 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Mosque
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.RecordVoiceOver
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material.icons.outlined.Snooze
 import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.Timer
@@ -256,6 +260,36 @@ private fun AdjustDialog(p: Prefs, onChange: () -> Unit, onClose: () -> Unit) {
         })
 }
 
+/** Minutes after adhan for each prayer's Iqamah (0..90), saved as they change. */
+@Composable
+internal fun IqamahAdjustDialog(p: Prefs, onChange: () -> Unit, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    var v by remember { mutableStateOf(IntArray(5, p::iqamahOffset).toList()) }
+    val today = remember(v) { p.day(LocalDate.now()) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.close)) } },
+        title = { Text(stringResource(R.string.iqamah_adjust)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.iqamah_adjust_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                v.forEachIndexed { i, n ->
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(ctx.prayerName(i), style = MaterialTheme.typography.titleMedium)
+                            today?.let { Text(ctx.hm(it.iqamahTime(i, n)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        }
+                        val set = { d: Int -> val m = (n + d).coerceIn(0, 90); p.setIqamahOffset(i, m); v = v.toMutableList().also { it[i] = m }; onChange() }
+                        OutlinedButton(onClick = { set(-1) }, Modifier.size(44.dp), contentPadding = PaddingValues(0.dp)) { Text("−") }
+                        Text("+%d".format(n), Modifier.width(52.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+                        OutlinedButton(onClick = { set(1) }, Modifier.size(44.dp), contentPadding = PaddingValues(0.dp)) { Text("+") }
+                    }
+                }
+            }
+        },
+    )
+}
+
 /** Single-choice dialog; [extra] draws a trailing widget per option (e.g. a preview button). */
 @Composable
 private fun <T> Choose(title: String, options: List<Pair<T, String>>, selected: T, onPick: (T) -> Unit, onClose: () -> Unit, extra: (@Composable (T) -> Unit)? = null) {
@@ -285,8 +319,14 @@ fun SettingsScreen(p: Prefs, version: Int, bump: () -> Unit) {
     val blockReady = remember(version) { Lock.serviceOn(ctx) }
     val lockEnabled = remember(version) { p.lockEnabled }
     val adhkarLockEnabled = remember(version) { p.adhkarLockEnabled }
+    val quranLockEnabled = remember(version) { p.quranLockEnabled }
+    val quranLockMode = remember(version) { p.quranLockMode }
+    val quranLockTime = remember(version) { p.quranLockTime }
+    val iqamahEnabled = remember(version) { p.iqamahEnabled }
+    val iqamahLead = remember(version) { p.iqamahLead }
     val lockDelay = remember(version) { p.lockDelay }
     val snoozeMin = remember(version) { p.snoozeMin }
+    val anyBlockOn = lockEnabled || adhkarLockEnabled || quranLockEnabled
     val methods = stringArrayResource(R.array.methods)
     val asr = stringArrayResource(R.array.asr)
     val soundNames = stringArrayResource(R.array.sound_names)
@@ -313,6 +353,21 @@ fun SettingsScreen(p: Prefs, version: Int, bump: () -> Unit) {
                 (0..4).filter { p.adjust(it) != 0 }.joinToString(" · ") { "${ctx.prayerName(it)} %+d".format(p.adjust(it)) }
                     .ifEmpty { stringResource(R.string.adjust_none) }) { dialog = "adjust" }
             Item(Icons.Outlined.WbSunny, stringResource(R.string.asr_time), asr[if (p.hanafi) 1 else 0]) { dialog = "asr" }
+            Toggle(Icons.Outlined.Mosque, stringResource(R.string.iqamah_toggle), stringResource(R.string.iqamah_toggle_sub), iqamahEnabled) {
+                p.iqamahEnabled = it; bump()
+            }
+            if (iqamahEnabled) {
+                Item(
+                    Icons.Outlined.Schedule,
+                    stringResource(R.string.iqamah_reminder),
+                    if (iqamahLead == 0) stringResource(R.string.off) else stringResource(R.string.iqamah_before, minutes(iqamahLead)),
+                ) { dialog = "iqamah_lead" }
+                Item(
+                    Icons.Outlined.Tune,
+                    stringResource(R.string.iqamah_adjust),
+                    (0..4).joinToString(" · ") { "${ctx.prayerName(it)} +${p.iqamahOffset(it)}" },
+                ) { dialog = "iqamah_adjust" }
+            }
         }
 
         Group(R.string.s_adhan) {
@@ -331,11 +386,27 @@ fun SettingsScreen(p: Prefs, version: Int, bump: () -> Unit) {
         Group(R.string.s_block) {
             Toggle(Icons.Outlined.Lock, stringResource(R.string.block_toggle), stringResource(R.string.block_toggle_sub), lockEnabled) { p.lockEnabled = it; bump() }
             Toggle(Icons.Outlined.WbTwilight, stringResource(R.string.adhkar_block_toggle), stringResource(R.string.adhkar_block_toggle_sub), adhkarLockEnabled) { p.adhkarLockEnabled = it; bump() }
-            if ((lockEnabled || adhkarLockEnabled) && !blockReady) {
+            Toggle(Icons.AutoMirrored.Outlined.MenuBook, stringResource(R.string.quran_block_toggle), stringResource(R.string.quran_block_toggle_sub), quranLockEnabled) {
+                p.quranLockEnabled = it
+                if (it) p.ensureKhatmStarted()
+                bump()
+            }
+            if (quranLockEnabled) {
+                val timeStr = ctx.hm(LocalDate.now().atStartOfDay(ZoneId.systemDefault()).plusMinutes(quranLockTime.toLong()))
+                Item(
+                    if (quranLockMode == Khatm.MODE_RANDOM) Icons.Outlined.Shuffle else Icons.Outlined.Schedule,
+                    stringResource(R.string.quran_block_when),
+                    if (quranLockMode == Khatm.MODE_RANDOM) stringResource(R.string.quran_block_random) else stringResource(R.string.quran_block_specific_at, timeStr),
+                ) { dialog = "quran_block_mode" }
+                if (quranLockMode == Khatm.MODE_TIME) {
+                    Item(Icons.Outlined.Alarm, stringResource(R.string.quran_block_time), timeStr) { dialog = "quran_block_time" }
+                }
+            }
+            if (anyBlockOn && !blockReady) {
                 Item(
                     Icons.Outlined.AccessibilityNew,
                     stringResource(R.string.block_setup_title),
-                    stringResource(if (adhkarLockEnabled) R.string.block_setup_body_both else R.string.block_setup_body),
+                    stringResource(if (adhkarLockEnabled || quranLockEnabled) R.string.block_setup_body_both else R.string.block_setup_body),
                     alert = true,
                 ) {
                     Lock.openSettings(ctx)
@@ -345,7 +416,7 @@ fun SettingsScreen(p: Prefs, version: Int, bump: () -> Unit) {
                 Item(Icons.Outlined.Timer, stringResource(R.string.block_starts),
                     if (lockDelay == 0) stringResource(R.string.with_adhan) else stringResource(R.string.after_adhan, minutes(lockDelay))) { dialog = "delay" }
             }
-            if (lockEnabled || adhkarLockEnabled) {
+            if (anyBlockOn) {
                 Item(Icons.Outlined.Snooze, stringResource(R.string.remind_later), stringResource(R.string.comes_back_after, minutes(snoozeMin))) { dialog = "snooze" }
             }
         }
@@ -382,6 +453,25 @@ fun SettingsScreen(p: Prefs, version: Int, bump: () -> Unit) {
                 Method.entries.map { it to methods[it.ordinal] },
             p.methodChoice, { p.methodChoice = it; Alarms.schedule(ctx); PrayerWidget.update(ctx); bump() }, close)
         "adjust" -> AdjustDialog(p, { Alarms.schedule(ctx); PrayerWidget.update(ctx); bump() }, close)
+        "iqamah_adjust" -> IqamahAdjustDialog(p, { Alarms.schedule(ctx); bump() }, close)
+        "iqamah_lead" -> Choose(
+            stringResource(R.string.iqamah_reminder),
+            listOf(0, 5, 10, 15, 20, 30).map { it to if (it == 0) stringResource(R.string.off) else stringResource(R.string.iqamah_before, minutes(it)) },
+            p.iqamahLead,
+            { p.iqamahLead = it; bump() },
+            close,
+        )
+        "quran_block_mode" -> Choose(
+            stringResource(R.string.quran_block_when),
+            listOf(
+                Khatm.MODE_TIME to stringResource(R.string.quran_block_specific),
+                Khatm.MODE_RANDOM to stringResource(R.string.quran_block_random),
+            ),
+            p.quranLockMode,
+            { p.quranLockMode = it; bump() },
+            close,
+        )
+        "quran_block_time" -> QuranBlockTimeDialog(p) { close(); bump() }
         "asr" -> Choose(stringResource(R.string.asr_time), listOf(false to asr[0], true to asr[1]), p.hanafi, { p.hanafi = it; bump() }, close)
         "sound" -> SoundDialog(p.sound, soundNames, { p.sound = it; bump() }, close)
         "pre" -> Choose(stringResource(R.string.pre_reminder), listOf(0, 5, 10, 15, 20, 30).map { it to if (it == 0) stringResource(R.string.off) else minutes(it) },
@@ -400,6 +490,21 @@ fun SettingsScreen(p: Prefs, version: Int, bump: () -> Unit) {
             text = { Text(stringResource(R.string.credits_body), Modifier.verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodyMedium) })
         "theme" -> Choose(stringResource(R.string.theme), themes, p.theme, { p.theme = it; bump() }, close)
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun QuranBlockTimeDialog(p: Prefs, onDone: () -> Unit) {
+    val ctx = LocalContext.current
+    val start = p.quranLockTime.coerceIn(0, 23 * 60 + 59)
+    val state = rememberTimePickerState(start / 60, start % 60, DateFormat.is24HourFormat(ctx))
+    AlertDialog(
+        onDismissRequest = onDone,
+        confirmButton = { TextButton(onClick = { p.quranLockTime = state.hour * 60 + state.minute; onDone() }) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onDone) { Text(stringResource(R.string.close)) } },
+        title = { Text(stringResource(R.string.quran_block_time)) },
+        text = { TimePicker(state) },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

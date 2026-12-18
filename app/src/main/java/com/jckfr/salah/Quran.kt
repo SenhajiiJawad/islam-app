@@ -128,7 +128,7 @@ fun QuranScreen(p: Prefs, version: Int, bump: () -> Unit) {
 }
 
 /** Al-Fatihah 1:1 from the bundled Tanzil text, shown above every surah except At-Tawbah. */
-private const val BISMILLAH = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ"
+internal const val BISMILLAH = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ"
 
 @Composable
 private fun Chapter.title() = if (LocalContext.current.isArabic()) arabic else name
@@ -256,16 +256,6 @@ private fun percent(ctx: Context, pos: Int): String {
     return if (pct < 10) "%.1f%%".format(ctx.appLocale(), pct) else "%d%%".format(ctx.appLocale(), pct.toInt())
 }
 
-/** Moves the khatm forward to [pos] ayahs read and logs the gain for today; scrolling back never un-reads. Returns the new position. */
-private fun markRead(ctx: Context, p: Prefs, pos: Int): Int {
-    val gain = Khatm.gain(p.khatmPos, pos)
-    if (gain == 0) return p.khatmPos
-    LogDb.get(ctx).addReading(LocalDate.now(), gain)
-    p.khatmPos += gain
-    if (p.khatmPos >= Khatm.TOTAL) p.khatmCount += 1
-    return p.khatmPos
-}
-
 @Composable
 private fun Reader(p: Prefs, chapters: List<Chapter>, surah: Int, startAyah: Int, khatm: Boolean, onOpen: (Int) -> Unit, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
@@ -301,7 +291,7 @@ private fun Reader(p: Prefs, chapters: List<Chapter>, surah: Int, startAyah: Int
     LaunchedEffect(playing) { playing?.let { list.animateScrollToItem(it) } }
     // In a khatm, every ayah scrolled past the top counts as read.
     if (khatm) LaunchedEffect(ayahs) {
-        if (ayahs != null) snapshotFlow { list.firstVisibleItemIndex }.collect { khatmPos = markRead(ctx, p, Khatm.index(c.id, it.coerceAtLeast(1), verses)) }
+        if (ayahs != null) snapshotFlow { list.firstVisibleItemIndex }.collect { khatmPos = Khatm.markRead(ctx, p, Khatm.index(c.id, it.coerceAtLeast(1), verses)) }
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -352,7 +342,7 @@ private fun Reader(p: Prefs, chapters: List<Chapter>, surah: Int, startAyah: Int
                 val last = c.id == chapters.size
                 Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                     if (khatm) Button(onClick = {
-                        markRead(ctx, p, Khatm.index(c.id, c.verses, verses) + 1)
+                        Khatm.markRead(ctx, p, Khatm.index(c.id, c.verses, verses) + 1)
                         if (last) onBack() else onOpen(c.id + 1)
                     }, Modifier.fillMaxWidth().height(52.dp)) {
                         Text(if (last) stringResource(R.string.khatm_finish) else stringResource(R.string.next_surah, chapters[c.id].title()))

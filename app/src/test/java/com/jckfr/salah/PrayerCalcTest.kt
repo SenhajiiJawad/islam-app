@@ -72,4 +72,24 @@ class PrayerCalcTest {
     @Test fun qiblaFromNewYork() {
         assertEquals(58.48, PrayerCalc.qibla(40.7128, -74.0059), 0.1)
     }
+
+    @Test fun lastStartedPersistsFajrAfterSunriseUntilDhuhr() {
+        val d = PrayerCalc.compute(LocalDate.of(2026, 11, 11), 32.8872, 13.1913, ZoneId.of("Africa/Tripoli"), Method.EGYPT, false)!!
+        assertEquals(-1, d.lastStarted(d.prayers[0].minusMinutes(1)))
+        assertEquals(0, d.lastStarted(d.prayers[0]))
+        assertEquals(0, d.lastStarted(d.sunrise.plusHours(2))) // 2h after sunrise, still Fajr until Dhuhr
+        assertEquals(-1, d.current(d.sunrise.plusHours(2))) // UI "Now" ends at sunrise
+        assertEquals(1, d.lastStarted(d.prayers[1]))
+        assertEquals(4, d.lastStarted(d.prayers[4].plusHours(2)))
+    }
+
+    @Test fun iqamahDefaultsAndReminderLeadTimes() {
+        assertEquals(listOf(30, 25, 20, 7, 20), IQAMAH_DEFAULTS.toList())
+        val d = PrayerCalc.compute(LocalDate.of(2026, 11, 11), 32.8872, 13.1913, ZoneId.of("Africa/Tripoli"), Method.EGYPT, false)!!
+        assertEquals(d.prayers[0].plusMinutes(30), d.iqamahTime(0, IQAMAH_DEFAULTS[0]))
+        assertEquals(d.prayers[0].plusMinutes(20), d.iqamahReminderAt(0, 30, 10))
+        assertEquals(d.prayers[3].plusMinutes(7), d.iqamahTime(3, IQAMAH_DEFAULTS[3]))
+        assertEquals(d.prayers[3].minusMinutes(3), d.iqamahReminderAt(3, 7, 10))
+        assertEquals(null, d.iqamahReminderAt(0, 30, 0))
+    }
 }

@@ -19,6 +19,9 @@ import kotlin.math.tan
 /** Prayer index order used everywhere: the five prayers. Sunrise is shown but never tracked. */
 val PRAYERS = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
 
+/** Default minutes between adhan and iqamah: Fajr +30, Dhuhr +25, Asr +20, Maghrib +7, Isha +20. */
+val IQAMAH_DEFAULTS = intArrayOf(30, 25, 20, 7, 20)
+
 /**
  * Same parameters as the adhan library the original app used.
  * [adj] = minute adjustments for fajr, sunrise, dhuhr, asr, maghrib, isha.
@@ -76,6 +79,16 @@ data class DayTimes(val date: LocalDate, val times: List<ZonedDateTime>) {
     /** Prayer whose time is running at [now]: -1 before Fajr, and after sunrise until Dhuhr (Fajr is over). */
     fun current(now: ZonedDateTime): Int =
         prayers.indexOfLast { !it.isAfter(now) }.let { if (it == 0 && now.isAfter(sunrise)) -1 else it }
+
+    /** Most recently started prayer of this day, persisting Fajr past sunrise all the way until Dhuhr; -1 before Fajr. */
+    fun lastStarted(now: ZonedDateTime): Int = prayers.indexOfLast { !it.isAfter(now) }
+
+    /** Iqamah clock time for [prayer] given its [offsetMin] minutes after adhan. */
+    fun iqamahTime(prayer: Int, offsetMin: Int): ZonedDateTime = prayers[prayer].plusMinutes(offsetMin.toLong())
+
+    /** Pre-iqamah reminder time ([leadMin] minutes before iqamah), or null when lead reminders are off. */
+    fun iqamahReminderAt(prayer: Int, offsetMin: Int, leadMin: Int): ZonedDateTime? =
+        if (leadMin <= 0) null else iqamahTime(prayer, offsetMin).minusMinutes(leadMin.toLong())
 }
 
 object PrayerCalc {

@@ -8,14 +8,16 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.widget.FrameLayout
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,17 +30,23 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Mosque
 import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.WbTwilight
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -59,12 +67,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import android.widget.FrameLayout
+import java.time.LocalDate
+import java.time.ZoneId
 
-/** Seven steps: welcome and language, location, the adhan's permission, the phone block, morning & evening adhkar, a Quran challenge, and the home screen widget. */
+/** Eight steps: welcome and language, location, adhan permission, iqamah reminders, prayer block, morning & evening adhkar, Quran khatm + block, and home screen widget. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Onboarding(p: Prefs, version: Int, onChange: () -> Unit) {
     val ctx = LocalContext.current
@@ -74,14 +85,23 @@ fun Onboarding(p: Prefs, version: Int, onChange: () -> Unit) {
     val blockOn = remember(version) { Lock.serviceOn(ctx) }
     val widgetOn = remember(version) { PrayerWidget.added(ctx) }
     var pinFailed by rememberSaveable { mutableStateOf(false) }
+
+    var iqamahOn by rememberSaveable { mutableStateOf(p.iqamahEnabled) }
+    var iqamahLead by rememberSaveable { mutableIntStateOf(p.iqamahLead) }
+    var showIqamahDialog by remember { mutableStateOf(false) }
+
     var adhkarBlock by rememberSaveable { mutableStateOf(p.adhkarLockEnabled) }
     val setAdhkarBlock = { on: Boolean -> adhkarBlock = on; p.adhkarLockEnabled = on; onChange() }
+
     var days by rememberSaveable { mutableIntStateOf(30) }
+    var quranBlock by rememberSaveable { mutableStateOf(p.quranLockEnabled) }
+    var quranMode by rememberSaveable { mutableStateOf(p.quranLockMode) }
+    var showQuranTimeDialog by remember { mutableStateOf(false) }
     val reading = p.khatmPos >= 0
 
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            repeat(7) {
+        Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(8) {
                 Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp))
                     .background(if (it <= step) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant))
             }
@@ -102,11 +122,57 @@ fun Onboarding(p: Prefs, version: Int, onChange: () -> Unit) {
                     Heading(R.string.ob_adhan, R.string.ob_adhan_body)
                 }
                 3 -> {
+                    Badge(Icons.Outlined.Mosque)
+                    Heading(R.string.ob_iqamah_title, R.string.ob_iqamah_body)
+                    ToggleCard(
+                        checked = iqamahOn,
+                        title = stringResource(R.string.iqamah_toggle),
+                        sub = stringResource(R.string.iqamah_toggle_sub),
+                        onCheckedChange = { iqamahOn = it; p.iqamahEnabled = it; onChange() },
+                    )
+                    if (iqamahOn) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                stringResource(R.string.iqamah_reminder),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                listOf(0, 5, 10, 15, 20).forEach { m ->
+                                    val label = if (m == 0) stringResource(R.string.off)
+                                    else stringResource(R.string.iqamah_before, pluralStringResource(R.plurals.minutes, m, m))
+                                    FilterChip(
+                                        selected = iqamahLead == m,
+                                        onClick = { iqamahLead = m; p.iqamahLead = m; onChange() },
+                                        label = { Text(label) },
+                                    )
+                                }
+                            }
+                        }
+                        Card(
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+                        ) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(
+                                    (0..4).joinToString(" · ") { "${ctx.prayerName(it)} +${p.iqamahOffset(it)}" },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                OutlinedButton(onClick = { showIqamahDialog = true }, Modifier.fillMaxWidth()) {
+                                    Icon(Icons.Outlined.Tune, null, Modifier.size(18.dp))
+                                    Text(stringResource(R.string.iqamah_adjust), Modifier.padding(start = 8.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+                4 -> {
                     Badge(Icons.Outlined.Lock)
                     Heading(R.string.ob_block, R.string.ob_block_body)
                     if (blockOn) Done(stringResource(R.string.ob_block_on)) else BlockSteps(ctx)
                 }
-                4 -> {
+                5 -> {
                     Badge(Icons.Outlined.WbTwilight)
                     Heading(R.string.ob_adhkar_title, R.string.ob_adhkar_body)
                     ToggleCard(
@@ -119,12 +185,46 @@ fun Onboarding(p: Prefs, version: Int, onChange: () -> Unit) {
                         if (blockOn) Done(stringResource(R.string.ob_adhkar_on)) else BlockSteps(ctx)
                     }
                 }
-                5 -> {
+                6 -> {
                     Badge(Icons.AutoMirrored.Outlined.MenuBook)
                     Heading(R.string.ob_quran, R.string.ob_quran_body)
                     if (reading) Done(stringResource(R.string.ob_quran_on, p.khatmDays))
                     else listOf(Triple(30, R.string.ob_quran_30, R.string.ob_quran_30_sub), Triple(90, R.string.ob_quran_90, R.string.ob_quran_90_sub))
                         .forEach { (d, title, sub) -> Pace(days == d, stringResource(title), stringResource(sub)) { days = d } }
+                    ToggleCard(
+                        checked = quranBlock,
+                        title = stringResource(R.string.quran_block_toggle),
+                        sub = stringResource(R.string.quran_block_toggle_sub),
+                        onCheckedChange = { on ->
+                            quranBlock = on
+                            p.quranLockEnabled = on
+                            if (on) { p.khatmDays = days; p.ensureKhatmStarted() }
+                            onChange()
+                        },
+                    )
+                    if (quranBlock) {
+                        val modes = listOf(
+                            Khatm.MODE_TIME to stringResource(R.string.quran_block_specific),
+                            Khatm.MODE_RANDOM to stringResource(R.string.quran_block_random),
+                        )
+                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                            modes.forEachIndexed { idx, (mode, label) ->
+                                SegmentedButton(
+                                    selected = quranMode == mode,
+                                    onClick = { quranMode = mode; p.quranLockMode = mode; onChange() },
+                                    shape = SegmentedButtonDefaults.itemShape(idx, modes.size),
+                                ) { Text(label, maxLines = 1) }
+                            }
+                        }
+                        if (quranMode == Khatm.MODE_TIME) {
+                            val timeStr = ctx.hm(LocalDate.now().atStartOfDay(ZoneId.systemDefault()).plusMinutes(p.quranLockTime.toLong()))
+                            OutlinedButton(onClick = { showQuranTimeDialog = true }, Modifier.fillMaxWidth()) {
+                                Icon(Icons.Outlined.Schedule, null, Modifier.size(18.dp))
+                                Text(stringResource(R.string.quran_block_specific_at, timeStr), Modifier.padding(start = 8.dp))
+                            }
+                        }
+                        if (blockOn) Done(stringResource(R.string.ob_quran_block_on)) else BlockSteps(ctx)
+                    }
                 }
                 else -> {
                     Badge(Icons.Outlined.Widgets)
@@ -146,12 +246,15 @@ fun Onboarding(p: Prefs, version: Int, onChange: () -> Unit) {
                         2 -> if (Build.VERSION.SDK_INT >= 33 &&
                             ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                         ) notif.launch(Manifest.permission.POST_NOTIFICATIONS) else step = 3
-                        4 -> if (!adhkarBlock) {
+                        5 -> if (!adhkarBlock) {
                             setAdhkarBlock(true)
-                            if (blockOn) step = 5
-                        } else step = 5
-                        5 -> { if (!reading) { p.khatmDays = days; p.khatmPos = 0; Alarms.schedule(ctx) }; step = 6 }
-                        6 -> if (widgetOn || pinFailed) finish() else pinFailed = !PrayerWidget.requestPin(ctx)
+                            if (blockOn) step = 6
+                        } else step = 6
+                        6 -> {
+                            if (!reading) { p.khatmDays = days; p.khatmPos = 0; Alarms.schedule(ctx) }
+                            step = 7
+                        }
+                        7 -> if (widgetOn || pinFailed) finish() else pinFailed = !PrayerWidget.requestPin(ctx)
                         else -> step++
                     }
                 },
@@ -160,18 +263,21 @@ fun Onboarding(p: Prefs, version: Int, onChange: () -> Unit) {
                 Text(stringResource(when {
                     step == 0 -> R.string.ob_start
                     step == 2 -> R.string.ob_allow
-                    step == 4 && !adhkarBlock -> R.string.ob_adhkar_enable
-                    step == 5 && !reading -> R.string.khatm_start
-                    step == 6 && !widgetOn && !pinFailed -> R.string.ob_add_widget
-                    step == 6 -> R.string.ob_finish
+                    step == 5 && !adhkarBlock -> R.string.ob_adhkar_enable
+                    step == 6 && !reading -> R.string.khatm_start
+                    step == 7 && !widgetOn && !pinFailed -> R.string.ob_add_widget
+                    step == 7 -> R.string.ob_finish
                     else -> R.string.ob_continue
                 }))
             }
-            if (step >= 2 && !(step == 3 && blockOn) && !(step == 4 && adhkarBlock && blockOn) && !(step == 5 && reading) && !(step == 6 && (widgetOn || pinFailed))) TextButton(onClick = { if (step == 6) finish() else step++ }, Modifier.fillMaxWidth()) {
+            if (step >= 2 && !(step == 4 && blockOn) && !(step == 5 && adhkarBlock && blockOn) && !(step == 6 && reading) && !(step == 7 && (widgetOn || pinFailed))) TextButton(onClick = { if (step == 7) finish() else step++ }, Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.not_now))
             }
         }
     }
+
+    if (showIqamahDialog) IqamahAdjustDialog(p, onChange) { showIqamahDialog = false }
+    if (showQuranTimeDialog) QuranBlockTimeDialog(p) { showQuranTimeDialog = false; onChange() }
 }
 
 @Composable

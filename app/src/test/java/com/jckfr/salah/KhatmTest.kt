@@ -40,4 +40,22 @@ class KhatmTest {
         assertEquals(Triple(at(21), -1, Alarms.READ), Triple(e.at, e.prayer, e.kind))
         assertEquals(null, Alarms.nextEvent(listOf(day), at(19), 0, 0, 0, readAt = -1)) // off: nothing left today
     }
+
+    @Test fun blockTriggerTimeSupportsSpecificAndRandomModes() {
+        val date = LocalDate.of(2026, 11, 27)
+        fun at(h: Int, m: Int = 0) = ZonedDateTime.of(date.atTime(h, m), ZoneOffset.UTC)
+        val day = DayTimes(date, listOf(at(5), at(6, 30), at(12), at(15), at(17), at(18, 30)))
+
+        assertEquals(at(20, 30), Khatm.blockTriggerTime(day, Khatm.MODE_TIME, 20 * 60 + 30, 42L))
+
+        val r1 = Khatm.blockTriggerTime(day, Khatm.MODE_RANDOM, 21 * 60, 12345L)
+        val r2 = Khatm.blockTriggerTime(day, Khatm.MODE_RANDOM, 21 * 60, 12345L)
+        assertEquals(r1, r2) // deterministic within the same day
+        assert(!r1.isBefore(at(8, 0))) { "Random time $r1 should be >= 08:00" }
+        assert(!r1.isAfter(at(19, 0))) { "Random time $r1 should be <= Isha+30m" }
+
+        val nextDay = DayTimes(date.plusDays(1), day.times.map { it.plusDays(1) })
+        val rNext = Khatm.blockTriggerTime(nextDay, Khatm.MODE_RANDOM, 21 * 60, 12345L)
+        assert(rNext.toLocalTime() != r1.toLocalTime()) { "Random time should vary across days" }
+    }
 }

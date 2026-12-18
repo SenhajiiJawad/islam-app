@@ -288,7 +288,7 @@ private fun HomeScreen(p: Prefs, version: Int, bump: () -> Unit) {
     ) {
         NextPrayer(p, now, todayTimes, streak)
 
-        if ((p.lockEnabled || p.adhkarLockEnabled) && !blockReady) Card(
+        if (p.anyLockEnabled && !blockReady) Card(
             onClick = { Lock.openSettings(ctx) }, shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
         ) {
@@ -297,7 +297,7 @@ private fun HomeScreen(p: Prefs, version: Int, bump: () -> Unit) {
                 Column(Modifier.weight(1f).padding(start = 16.dp)) {
                     Text(stringResource(R.string.block_setup_title), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        stringResource(if (p.adhkarLockEnabled) R.string.block_setup_body_both else R.string.block_setup_body),
+                        stringResource(if (p.adhkarLockEnabled || p.quranLockEnabled) R.string.block_setup_body_both else R.string.block_setup_body),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -329,7 +329,8 @@ private fun HomeScreen(p: Prefs, version: Int, bump: () -> Unit) {
                 if (day != null) {
                     val current = if (date == today) day.current(now) else -1
                     day.prayers.forEachIndexed { i, t ->
-                        PrayerRow(i, ctx.hm(t), log[i], current == i, !t.isAfter(now), p.notify(i),
+                        val iqamah = if (p.iqamahEnabled) ctx.hm(day.iqamahTime(i, p.iqamahOffset(i))) else null
+                        PrayerRow(i, ctx.hm(t), iqamah, log[i], current == i, !t.isAfter(now), p.notify(i),
                             onStatus = { sheetFor = i }, onBell = { p.setNotify(i, !p.notify(i)); bump() })
                         if (i == 0) SunriseRow(ctx.hm(day.sunrise))
                     }
@@ -433,13 +434,13 @@ fun hijri(d: LocalDate, locale: Locale): String = runCatching {
 }.getOrDefault("")
 
 @Composable
-private fun PrayerRow(i: Int, time: String, status: Int, current: Boolean, started: Boolean, bell: Boolean, onStatus: () -> Unit, onBell: () -> Unit) {
+private fun PrayerRow(i: Int, time: String, iqamah: String?, status: Int, current: Boolean, started: Boolean, bell: Boolean, onStatus: () -> Unit, onBell: () -> Unit) {
     val name = prayerName(i)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(RoundedCornerShape(16.dp))
             .background(if (current) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-            .heightIn(min = 64.dp).padding(horizontal = 12.dp),
+            .heightIn(min = 64.dp).padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -457,7 +458,16 @@ private fun PrayerRow(i: Int, time: String, status: Int, current: Boolean, start
                 Text(stringResource(R.string.now), Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium, color = muted)
             }
         }
-        Text(time, style = MaterialTheme.typography.titleMedium.merge(Tabular))
+        Column(horizontalAlignment = Alignment.End) {
+            Text(time, style = MaterialTheme.typography.titleMedium.merge(Tabular))
+            if (iqamah != null) {
+                Text(
+                    stringResource(R.string.iqamah_at, iqamah),
+                    style = MaterialTheme.typography.labelSmall.merge(Tabular),
+                    color = muted,
+                )
+            }
+        }
         IconButton(onClick = onBell) {
             Icon(if (bell) Icons.Outlined.NotificationsActive else Icons.Outlined.NotificationsOff,
                 stringResource(if (bell) R.string.adhan_on_for else R.string.adhan_off_for, name), Modifier.size(20.dp),
