@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Keep the keys and array sizes the same in values/ and values-ar/; ResourceArraysTest checks it. -->
 <resources>
-    <string name="app_name">Salah</string>
+    <string name="app_name">jsen islam </string>
     <string name="lock_service_label">Salah prayer lock</string>
     <string name="lock_service_desc">Pauses your phone at prayer time until you tap I prayed or Remind me later. Calls stay open. It only reads which app is in the foreground; no screen content is read or stored.</string>
     <string name="widget_desc">Next prayer, today\'s prayers and your streak</string>
@@ -160,8 +160,7 @@
     <string name="privacy">No account, no ads, no tracking. Prayer times are calculated on your phone; only Quran audio streams from everyayah.com.</string>
     <string name="credits">Credits and licenses</string>
     <string name="credits_sub">Free software under the GNU GPL v3</string>
-    <string name="credits_body">Salah is free software under the GNU General Public License v3. Source code, issues and updates: github.com/rdn91/salah-app\n\nQuran text: Tanzil Project (tanzil.net), CC BY 3.0, shown unchanged.\nEnglish translation: M. M. Pickthall (1930), via Tanzil.\nQuran font: Amiri Quran by Khaled Hosny, SIL Open Font License 1.1.\nAdhan recordings from Wikimedia Commons, CC BY-SA 4.0: Aaqib Azeez (uploaded by Atcovi), Ramadan (daSupremo), Hassan II Mosque, Casablanca (Fraguando).\nQuran recitations stream from everyayah.com.</string>
-    <string name="close">Close</string>
+<string name="credits_body">jawad is free software under the GNU General Public License v3. Source code, issues and updates: github.com/SenhajiiJawad/islam-app\n\nQuran text: Tanzil Project (tanzil.net), CC BY 3.0, shown unchanged.\nEnglish translation: M. M. Pickthall (1930), via Tanzil.\nQuran font: Amiri Quran by Khaled Hosny, SIL Open Font License 1.1.\nAdhan recordings from Wikimedia Commons, CC BY-SA 4.0: Aaqib Azeez (uploaded by Atcovi), Ramadan (daSupremo), Hassan II Mosque, Casablanca (Fraguando).\nQuran recitations stream from everyayah.com.</string>    <string name="close">Close</string>
     <string name="save">Save</string>
     <string name="turn_off">Turn off</string>
     <string name="search_zone">Search, e.g. London or Karachi</string>
