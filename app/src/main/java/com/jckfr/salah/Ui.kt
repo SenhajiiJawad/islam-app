@@ -167,9 +167,10 @@ private val AppType = Typography().run {
 }
 
 /** The signature: the icon's gold star, used only to mark "now". */
-val NowGold = Color(0xFFC9A24A)
+val NowGold = Color(0xFFE6C15A)
 /** The prayer-carpet green of the icon, for the one hero panel on a screen. */
-val Hero = Color(0xFF0F3D33)
+val NowGold = Color(0xFFE6C15A)
+val Hero = Color(0xFF0B2E24)
 val OnHero = Color(0xFFF2ECE0)
 val OnHeroMuted = Color(0xFFB9CDC5)
 val Tabular = TextStyle(fontFeatureSettings = "tnum")
