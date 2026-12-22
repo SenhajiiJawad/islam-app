@@ -160,7 +160,7 @@
     <string name="privacy">بلا حساب ولا إعلانات ولا تتبّع. تُحسب المواقيت على هاتفك، والتلاوة الصوتية فقط تُبث من everyayah.com.</string>
     <string name="credits">المصادر والتراخيص</string>
     <string name="credits_sub">برنامج حر بترخيص GNU GPL v3</string>
-    <string name="credits_body">صلاة برنامج حر بترخيص GNU General Public License v3. الشيفرة المصدرية والتحديثات: github.com/rdn91/salah-app\n\nنص القرآن: مشروع تنزيل (tanzil.net)، بترخيص CC BY 3.0، معروض دون تغيير.\nالترجمة الإنجليزية: م. م. بكثال (1930)، عبر تنزيل.\nخط القرآن: Amiri Quran لخالد حسني، بترخيص SIL Open Font License 1.1.\nتسجيلات الأذان من ويكيميديا كومنز بترخيص CC BY-SA 4.0: عاقب عزيز (رفعه Atcovi)، رمضان (daSupremo)، مسجد الحسن الثاني بالدار البيضاء (Fraguando).\nالتلاوات الصوتية تُبث من everyayah.com.</string>
+    <string name="credits_body">اسلام آب برنامج حر بترخيص GNU General Public License v3. الشيفرة المصدرية والتحديثات: github.com/SenhajiiJawad/islam-app\n\nنص القرآن: مشروع تنزيل (tanzil.net)، بترخيص CC BY 3.0، معروض دون تغيير.\nالترجمة الإنجليزية: م. م. بكثال (1930)، عبر تنزيل.\nخط القرآن: Amiri Quran لخالد حسني، بترخيص SIL Open Font License 1.1.\nتسجيلات الأذان من ويكيميديا كومنز بترخيص CC BY-SA 4.0: عاقب عزيز (رفعه Atcovi)، رمضان (daSupremo)، مسجد الحسن الثاني بالدار البيضاء (Fraguando).\nالتلاوات الصوتية تُبث من everyayah.com.</string>
     <string name="close">إغلاق</string>
     <string name="save">حفظ</string>
     <string name="turn_off">إيقاف</string>
