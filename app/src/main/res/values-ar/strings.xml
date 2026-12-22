@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Keep the keys and array sizes the same in values/ and values-ar/; ResourceArraysTest checks it. -->
 <resources>
-    <string name="app_name">صلاة</string>
+    <string name="app_name">jsen islam</string>
     <string name="lock_service_label">قفل الصلاة</string>
     <string name="lock_service_desc">يوقف هاتفك وقت الصلاة حتى تضغط «صلّيت» أو «ذكّرني لاحقًا». المكالمات تبقى متاحة. يقرأ فقط اسم التطبيق الظاهر، ولا يقرأ أو يحفظ أي محتوى من الشاشة.</string>
     <string name="widget_desc">الصلاة القادمة وصلوات اليوم والسلسلة</string>
