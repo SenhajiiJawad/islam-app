@@ -147,13 +147,13 @@ private val LightColors = lightColorScheme(
     error = Color(0xFFDC2626),
 )
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF7FD3B8), onPrimary = Color(0xFF08382D), primaryContainer = Color(0xFF1F3A32), onPrimaryContainer = Color(0xFFCDEFE3),
-    secondary = Color(0xFFA9C7BB), secondaryContainer = Color(0xFF24332D), onSecondaryContainer = Color(0xFFCDEFE3),
-    tertiary = Color(0xFFE2C27A), tertiaryContainer = Color(0xFF3A301A), onTertiaryContainer = Color(0xFFF3E3BC),
-    background = Color(0xFF161513), surface = Color(0xFF161513), onBackground = Color(0xFFEFE9DE), onSurface = Color(0xFFEFE9DE),
-    onSurfaceVariant = Color(0xFFAAA398), outline = Color(0xFF8A847A), outlineVariant = Color(0xFF2E2B27),
-    surfaceContainerLowest = Color(0xFF12110F), surfaceContainerLow = Color(0xFF191816), surfaceContainer = Color(0xFF1C1A18),
-    surfaceContainerHigh = Color(0xFF22201D), surfaceContainerHighest = Color(0xFF1F1D1A), surfaceVariant = Color(0xFF262421),
+    primary = Color(0xFFE6C15A), onPrimary = Color(0xFF081F18), primaryContainer = Color(0xFF123328), onPrimaryContainer = Color(0xFFF6E7B8),
+    secondary = Color(0xFF9AD1BE), secondaryContainer = Color(0xFF122B22), onSecondaryContainer = Color(0xFFD7F2E8),
+    tertiary = Color(0xFFE6C15A), tertiaryContainer = Color(0xFF2E2612), onTertiaryContainer = Color(0xFFF7E7B5),
+    background = Color(0xFF07130F), surface = Color(0xFF07130F), onBackground = Color(0xFFF3EFE6), onSurface = Color(0xFFF3EFE6),
+    onSurfaceVariant = Color(0xFF9DB2AA), outline = Color(0xFF4B665D), outlineVariant = Color(0xFF1A352C),
+    surfaceContainerLowest = Color(0xFF050E0B), surfaceContainerLow = Color(0xFF0A1B15), surfaceContainer = Color(0xFF0D211A),
+    surfaceContainerHigh = Color(0xFF112920), surfaceContainerHighest = Color(0xFF122C23), surfaceVariant = Color(0xFF143026),
     error = Color(0xFFE5484D),
 )
 
