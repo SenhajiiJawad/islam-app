@@ -352,6 +352,15 @@ fun SettingsScreen(p: Prefs, version: Int, bump: () -> Unit) {
             Item(Icons.Outlined.Tune, stringResource(R.string.adjust_times),
                 (0..4).filter { p.adjust(it) != 0 }.joinToString(" · ") { "${ctx.prayerName(it)} %+d".format(p.adjust(it)) }
                     .ifEmpty { stringResource(R.string.adjust_none) }) { dialog = "adjust" }
+            Item(
+                Icons.Outlined.Schedule,
+                if (ctx.isArabic()) "تعديل الساعة (الصيفية / الشتوية)" else "Hour offset (DST / +1h)",
+                when {
+                    p.hourOffset > 0 -> "+${p.hourOffset} h"
+                    p.hourOffset < 0 -> "${p.hourOffset} h"
+                    else -> "0"
+                },
+            ) { dialog = "hour_offset" }
             Item(Icons.Outlined.WbSunny, stringResource(R.string.asr_time), asr[if (p.hanafi) 1 else 0]) { dialog = "asr" }
             Toggle(Icons.Outlined.Mosque, stringResource(R.string.iqamah_toggle), stringResource(R.string.iqamah_toggle_sub), iqamahEnabled) {
                 p.iqamahEnabled = it; bump()
