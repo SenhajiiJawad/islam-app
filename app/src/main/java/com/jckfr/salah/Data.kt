@@ -28,6 +28,8 @@ class Prefs(ctx: Context) {
     /** Minutes added to each of the five prayers, to match the local mosque's timetable. */
     fun adjust(i: Int) = sp.getInt("adjust_$i", 0)
     fun setAdjust(i: Int, min: Int) = sp.edit().putInt("adjust_$i", min).apply()
+    /** Manual hour shift (-2..2) for DST / Ramadan clock changes. */
+    var hourOffset: Int get() = sp.getInt("hour_offset", 0); set(v) = sp.edit().putInt("hour_offset", v.coerceIn(-2, 2)).apply()
     /** Iqamah display and pre-iqamah reminders. */
     var iqamahEnabled: Boolean get() = sp.getBoolean("iqamah_on", true); set(v) = sp.edit().putBoolean("iqamah_on", v).apply()
     fun iqamahOffset(i: Int) = sp.getInt("iqamah_off_$i", IQAMAH_DEFAULTS[i])
@@ -121,7 +123,10 @@ class Prefs(ctx: Context) {
     }
 
     fun day(date: LocalDate): DayTimes? {
-        return PrayerCalc.compute(date, lat ?: return null, lng ?: return null, zoneId(), method, hanafi)?.shifted(IntArray(5, ::adjust))
+        val h = hourOffset * 60L
+        val base = PrayerCalc.compute(date, lat ?: return null, lng ?: return null, zoneId(), method, hanafi) ?: return null
+        val withHour = if (h == 0L) base else base.copy(times = base.times.map { it.plusMinutes(h) })
+        return withHour.shifted(IntArray(5, ::adjust))
     }
 
     /** Next prayer strictly after [now], looking into tomorrow. */
@@ -325,11 +330,6 @@ object Khatm {
         return p.khatmPos
     }
 
-    /**
-     * When the daily Quran Khatm block should activate on [day]:
-     * - [MODE_TIME]: at [specificMin] minutes after midnight.
-     * - [MODE_RANDOM]: deterministic daily random minute inside daytime hours (post-sunrise to evening).
-     */
     fun blockTriggerTime(day: DayTimes, mode: String, specificMin: Int, seed: Long): ZonedDateTime {
         val zone = day.sunrise.zone
         if (mode != MODE_RANDOM) {
@@ -339,7 +339,6 @@ object Khatm {
         val end = minOf(day.prayers[4].plusMinutes(30), day.date.atTime(21, 30).atZone(zone))
         val (lo, hi) = if (end.isAfter(start)) start to end else day.date.atTime(10, 0).atZone(zone) to day.date.atTime(20, 0).atZone(zone)
         val span = java.time.Duration.between(lo, hi).toMinutes().coerceAtLeast(1L)
-        // SplitMix64 mixing of install seed and calendar date: stable all day, varied across days.
         var z = seed xor (day.date.toEpochDay() * -7046029254386353131L)
         z = (z xor (z ushr 30)) * -4658895280553007687L
         z = (z xor (z ushr 27)) * -7723592293110705685L
