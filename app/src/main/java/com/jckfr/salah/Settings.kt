@@ -453,7 +453,7 @@ fun SettingsScreen(p: Prefs, version: Int, bump: () -> Unit) {
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 
-    when (dialog) {
+   when (dialog) {
         "location" -> AlertDialog(onDismissRequest = close, confirmButton = { TextButton(onClick = close) { Text(stringResource(R.string.close)) } },
             title = { Text(stringResource(R.string.location)) }, text = { Column(Modifier.verticalScroll(rememberScrollState())) { LocationPicker(p) { close(); bump() } } })
         "zone" -> ZoneDialog({ p.zone = it; bump() }, close)
@@ -462,6 +462,13 @@ fun SettingsScreen(p: Prefs, version: Int, bump: () -> Unit) {
                 Method.entries.map { it to methods[it.ordinal] },
             p.methodChoice, { p.methodChoice = it; Alarms.schedule(ctx); PrayerWidget.update(ctx); bump() }, close)
         "adjust" -> AdjustDialog(p, { Alarms.schedule(ctx); PrayerWidget.update(ctx); bump() }, close)
+        "hour_offset" -> Choose(
+            if (ctx.isArabic()) "تعديل الساعة يدوياً" else "Manual hour offset",
+            listOf(-2 to "-2 h", -1 to "-1 h", 0 to "0", 1 to "+1 h", 2 to "+2 h"),
+            p.hourOffset,
+            { p.hourOffset = it; Alarms.schedule(ctx); PrayerWidget.update(ctx); bump() },
+            close,
+        )
         "iqamah_adjust" -> IqamahAdjustDialog(p, { Alarms.schedule(ctx); bump() }, close)
         "iqamah_lead" -> Choose(
             stringResource(R.string.iqamah_reminder),
