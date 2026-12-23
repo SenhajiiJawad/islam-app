@@ -5,7 +5,6 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,8 +33,6 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,292 +49,388 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 private data class PaperTheme(
+    val id: Int,
+    val labelAr: String,
+    val labelEn: String,
     val bg: Color,
+    val surface: Color,
     val text: Color,
     val muted: Color,
     val accent: Color,
-    val highlight: Color,
-    val swatch: Color,
+    val divider: Color,
 )
 
 private val PAPER_THEMES = listOf(
     PaperTheme(
+        id = 0,
+        labelAr = "ذهبي",
+        labelEn = "Cream",
         bg = Color(0xFFF6EBD3),
-        text = Color(0xFF2B2114),
-        muted = Color(0xFF7A6848),
-        accent = Color(0xFFB38B3F),
-        highlight = Color(0xFFEAD9B3),
-        swatch = Color(0xFFEAD39C),
+        surface = Color(0xFFEEE0C0),
+        text = Color(0xFF2B2112),
+        muted = Color(0xFF6B5838),
+        accent = Color(0xFF8C621D),
+        divider = Color(0xFFD8C59A),
     ),
     PaperTheme(
+        id = 1,
+        labelAr = "أبيض",
+        labelEn = "White",
         bg = Color(0xFFFFFFFF),
-        text = Color(0xFF1A1A1A),
-        muted = Color(0xFF6B7280),
-        accent = Color(0xFF9E7B2F),
-        highlight = Color(0xFFF1F5F9),
-        swatch = Color(0xFFFFFFFF),
+        surface = Color(0xFFF4F6F5),
+        text = Color(0xFF141816),
+        muted = Color(0xFF5A6560),
+        accent = Color(0xFF0E6B4F),
+        divider = Color(0xFFE0E5E2),
     ),
     PaperTheme(
+        id = 2,
+        labelAr = "أزرق هادئ",
+        labelEn = "Soft Blue",
         bg = Color(0xFFEAF2F8),
-        text = Color(0xFF102A43),
-        muted = Color(0xFF486581),
-        accent = Color(0xFF336699),
-        highlight = Color(0xFFD6E6F2),
-        swatch = Color(0xFF90BCE0),
+        surface = Color(0xFFDCE8F2),
+        text = Color(0xFF132230),
+        muted = Color(0xFF4C6478),
+        accent = Color(0xFF1F5D8C),
+        divider = Color(0xFFC5D8E8),
     ),
     PaperTheme(
+        id = 3,
+        labelAr = "زمردي ليلي",
+        labelEn = "Dark Emerald",
         bg = Color(0xFF07130F),
-        text = Color(0xFFF3EFE6),
-        muted = Color(0xFF9DB2AA),
+        surface = Color(0xFF0D211A),
+        text = Color(0xFFF3EFE2),
+        muted = Color(0xFF9CB0A6),
         accent = Color(0xFFE6C15A),
-        highlight = Color(0xFF122C23),
-        swatch = Color(0xFF0B2E24),
+        divider = Color(0xFF1A382D),
     ),
 )
 
-@Composable
-fun QuranScreen(p: Prefs, version: Int, bump: () -> Unit) {
-    val ctx = LocalContext.current
-    var openSurah by rememberSaveable { mutableIntStateOf(0) }
-    var openAyah by rememberSaveable { mutableIntStateOf(1) }
-    var khatmMode by rememberSaveable { mutableStateOf(false) }
-    var autoPlayStart by rememberSaveable { mutableStateOf(false) }
-    var paperIndex by rememberSaveable { mutableIntStateOf(0) }
-    val chapters by produceState(emptyList<Chapter>()) { value = withContext(Dispatchers.IO) { Quran.chapters(ctx) } }
-    val juz by produceState(emptyList<Juz>()) { value = withContext(Dispatchers.IO) { Quran.juz(ctx) } }
-    val open = { s: Int, a: Int, khatm: Boolean, playNow: Boolean ->
-        openSurah = s; openAyah = a; khatmMode = khatm; autoPlayStart = playNow
-    }
+private fun loadPaperThemeIndex(ctx: Context): Int =
+    ctx.getSharedPreferences("quran_paper", Context.MODE_PRIVATE).getInt("theme_idx", 0)
+        .coerceIn(0, PAPER_THEMES.lastIndex)
 
-    if (chapters.isEmpty()) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }; return }
-    if (openSurah > 0) {
-        key(openSurah) {
-            Reader(
-                p = p,
-                chapters = chapters,
-                surah = openSurah,
-                startAyah = openAyah,
-                khatm = khatmMode,
-                autoPlayOnOpen = autoPlayStart,
-                paperIndex = paperIndex,
-                onPaperChange = { paperIndex = it },
-                onOpen = { nextSurah, playNow -> open(nextSurah, 1, khatmMode, playNow) },
-                onBack = { openSurah = 0; autoPlayStart = false; bump() },
-            )
-        }
-        return
-    }
-
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(bottom = 16.dp)) {
-        item { Text(stringResource(R.string.tab_quran), Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 12.dp), style = MaterialTheme.typography.headlineMedium) }
-        item { KhatmCard(p, version, chapters, juz, onRead = { s, a -> open(s, a, true, false) }, bump) }
-        item {
-            PrimaryTabRow(selectedTabIndex = tab, Modifier.padding(top = 16.dp), containerColor = MaterialTheme.colorScheme.surface) {
-                Tab(tab == 0, { tab = 0 }, text = { Text(stringResource(R.string.surahs)) })
-                Tab(tab == 1, { tab = 1 }, text = { Text(stringResource(R.string.juz)) })
-            }
-        }
-        if (tab == 0) items(chapters, key = { it.id }) { c ->
-            ListItem(
-                leadingContent = { NumberBadge(c.id) },
-                headlineContent = { Text(c.title()) },
-                supportingContent = {
-                    Text(stringResource(if (c.place == "Meccan") R.string.makki else R.string.madani) + " · " + pluralStringResource(R.plurals.ayahs, c.verses, c.verses))
-                },
-                trailingContent = { if (!ctx.isArabic()) Text(c.arabic, fontSize = 20.sp) },
-                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.clickable { open(c.id, 1, false, false) },
-            )
-        } else items(juz, key = { it.n }) { j ->
-            ListItem(
-                leadingContent = { NumberBadge(j.n) },
-                headlineContent = { Text(stringResource(R.string.juz_n, j.n)) },
-                supportingContent = { Text(stringResource(R.string.juz_starts, chapters[j.surah - 1].title(), j.surah, j.ayah)) },
-                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.clickable { open(j.surah, j.ayah, false, false) },
-            )
-        }
-    }
+private fun savePaperThemeIndex(ctx: Context, idx: Int) {
+    ctx.getSharedPreferences("quran_paper", Context.MODE_PRIVATE).edit()
+        .putInt("theme_idx", idx.coerceIn(0, PAPER_THEMES.lastIndex))
+        .apply()
 }
 
-internal const val BISMILLAH = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ"
-
-@Composable
-private fun Chapter.title() = if (LocalContext.current.isArabic()) arabic else name
-
-@Composable
-private fun NumberBadge(n: Int) = Box(
-    Modifier.size(36.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
-    contentAlignment = Alignment.Center,
-) { Text("$n", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-
-@Composable
-private fun KhatmCard(p: Prefs, version: Int, chapters: List<Chapter>, juz: List<Juz>, onRead: (Int, Int) -> Unit, bump: () -> Unit) {
-    val ctx = LocalContext.current
-    val verses = remember(chapters) { chapters.map { it.verses } }
-    val starts = remember(juz, verses) { juz.map { Khatm.index(it.surah, it.ayah, verses) } }
-    val reading = remember(version) { LogDb.get(ctx).reading() }
-    val pos = p.khatmPos
-    var days by remember { mutableIntStateOf(p.khatmDays) }
-
-    Surface(Modifier.padding(horizontal = 16.dp).fillMaxWidth(), color = Hero, contentColor = OnHero, shape = RoundedCornerShape(28.dp)) {
-        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            when {
-                pos < 0 -> {
-                    Text(stringResource(R.string.khatm_title), style = MaterialTheme.typography.headlineSmall)
-                    Text(stringResource(R.string.khatm_intro), style = MaterialTheme.typography.bodyMedium, color = OnHeroMuted)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(30, 60, 90).forEach { d -> PaceChip(days == d, pluralStringResource(R.plurals.days, d, d)) { days = d } }
-                    }
-                    val goal = Khatm.dailyGoal(days)
-                    Text(pluralStringResource(R.plurals.ayahs_a_day, goal, goal), style = MaterialTheme.typography.bodySmall, color = OnHeroMuted)
-                    HeroButton(stringResource(R.string.khatm_start)) { p.khatmDays = days; p.khatmPos = 0; onRead(1, 1) }
-                }
-                pos >= Khatm.TOTAL -> {
-                    Text(stringResource(R.string.khatm_done_title), style = MaterialTheme.typography.headlineSmall)
-                    Text(pluralStringResource(R.plurals.khatm_done_body, p.khatmCount, p.khatmCount), style = MaterialTheme.typography.bodyMedium, color = OnHeroMuted)
-                    JuzStrip(done = 30, current = -1)
-                    HeroButton(stringResource(R.string.khatm_again)) { p.khatmPos = 0; bump() }
-                }
-                else -> {
-                    val (s, a) = Khatm.locate(pos, verses)
-                    val goal = Khatm.dailyGoal(p.khatmDays)
-                    val today = reading[LocalDate.now()] ?: 0
-                    val juzNow = Khatm.juz(pos, starts)
-                    Row {
-                        Text(percent(ctx, pos), Modifier.alignByBaseline(), style = MaterialTheme.typography.displayMedium.merge(Tabular))
-                        Text(stringResource(R.string.khatm_juz, juzNow), Modifier.padding(start = 12.dp).alignByBaseline(),
-                            style = MaterialTheme.typography.bodyLarge, color = OnHeroMuted)
-                    }
-                    JuzStrip(done = juzNow - 1, current = juzNow - 1)
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row {
-                            Text(stringResource(R.string.khatm_today), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = OnHeroMuted)
-                            Text(stringResource(R.string.of_n, today, goal), style = MaterialTheme.typography.labelLarge.merge(Tabular))
-                        }
-                        LinearProgressIndicator(
-                            progress = { (today / goal.toFloat()).coerceAtMost(1f) }, Modifier.fillMaxWidth().height(6.dp),
-                            color = NowGold, trackColor = OnHero.copy(alpha = 0.18f), strokeCap = StrokeCap.Round, gapSize = 0.dp, drawStopIndicator = {},
-                        )
-                    }
-                    ReadingDays(reading, goal)
-                    HeroButton(stringResource(R.string.khatm_continue, chapters[s - 1].title(), a)) { onRead(s, a) }
-                    if (p.khatmCount > 0) Text(pluralStringResource(R.plurals.khatm_count, p.khatmCount, p.khatmCount),
-                        style = MaterialTheme.typography.bodySmall, color = OnHeroMuted)
-                }
-            }
-        }
-    }
+data class Chapter(
+    val id: Int,
+    val nameAr: String,
+    val nameEn: String,
+    val verses: Int,
+    val revelation: String = "",
+) {
+    fun title(): String = nameAr
 }
 
-@Composable
-private fun PaceChip(selected: Boolean, label: String, onClick: () -> Unit) = FilterChip(
-    selected, onClick, label = { Text(label) },
-    colors = FilterChipDefaults.filterChipColors(
-        containerColor = Color.Transparent, labelColor = OnHero, selectedContainerColor = OnHero, selectedLabelColor = Hero,
-    ),
-    border = FilterChipDefaults.filterChipBorder(true, selected, borderColor = OnHero.copy(alpha = 0.4f), selectedBorderColor = Color.Transparent),
-)
+object QuranData {
+    @Volatile
+    private var cachedChapters: List<Chapter>? = null
 
-@Composable
-private fun HeroButton(label: String, onClick: () -> Unit) = Button(
-    onClick, Modifier.fillMaxWidth().height(52.dp),
-    colors = ButtonDefaults.buttonColors(containerColor = OnHero, contentColor = Hero),
-) { Text(label, style = MaterialTheme.typography.titleMedium) }
-
-@Composable
-private fun JuzStrip(done: Int, current: Int) {
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Canvas(Modifier.fillMaxWidth().height(8.dp)) {
-        val gap = 3.dp.toPx()
-        val w = (size.width - gap * 29) / 30
-        for (i in 0 until 30) {
-            val x = (if (rtl) 29 - i else i) * (w + gap)
-            val c = when { i == current -> NowGold; i < done -> OnHero; else -> OnHero.copy(alpha = 0.18f) }
-            drawRoundRect(c, Offset(x, 0f), Size(w, size.height), CornerRadius(2.dp.toPx()))
-        }
+    fun chapters(ctx: Context): List<Chapter> {
+        cachedChapters?.let { return it }
+        val loaded = runCatching {
+            val raw = ctx.assets.open("quran/chapters.json").bufferedReader().use { it.readText() }
+            val arr = JSONArray(raw)
+            List(arr.length()) { i ->
+                val o = arr.getJSONObject(i)
+                Chapter(
+                    id = o.optInt("id", i + 1),
+                    nameAr = o.optString("name", o.optString("nameAr", "")),
+                    nameEn = o.optString("transliteration", o.optString("nameEn", "")),
+                    verses = o.optInt("total_verses", o.optInt("verses", 0)),
+                    revelation = o.optString("type", ""),
+                )
+            }
+        }.getOrDefault(emptyList())
+        cachedChapters = loaded
+        return loaded
     }
+
+    fun surahAyahs(ctx: Context, surahId: Int): List<String> = runCatching {
+        val raw = ctx.assets.open("quran/%03d.json".format(surahId)).bufferedReader().use { it.readText() }
+        val arr = JSONArray(raw)
+        List(arr.length()) { i -> arr.getString(i) }
+    }.getOrDefault(emptyList())
 }
 
-@Composable
-private fun ReadingDays(reading: Map<LocalDate, Int>, goal: Int) {
-    val today = LocalDate.now()
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.khatm_last14), style = MaterialTheme.typography.labelLarge, color = OnHeroMuted)
-        Canvas(Modifier.fillMaxWidth().height(40.dp)) {
-            val gap = 6.dp.toPx()
-            val w = (size.width - gap * 13) / 14
-            for (i in 0 until 14) {
-                val n = reading[today.minusDays((13 - i).toLong())] ?: 0
-                val h = if (n == 0) 3.dp.toPx() else (n / goal.toFloat()).coerceIn(0.15f, 1f) * size.height
-                val x = (if (rtl) 13 - i else i) * (w + gap)
-                drawRoundRect(if (i == 13) NowGold else OnHero.copy(alpha = if (n == 0) 0.18f else 0.75f),
-                    Offset(x, size.height - h), Size(w, h), CornerRadius(3.dp.toPx()))
-            }
+object Khatm {
+    const val MODE_TIME = 0
+    const val MODE_RANDOM = 1
+    const val TOTAL_VERSES = 6236
+
+    fun index(surahId: Int, ayah: Int, versesPerSurah: IntArray): Int {
+        var total = 0
+        for (i in 0 until (surahId - 1).coerceIn(0, versesPerSurah.size)) {
+            total += versesPerSurah[i]
         }
+        return (total + (ayah - 1).coerceAtLeast(0)).coerceIn(0, TOTAL_VERSES - 1)
+    }
+
+    fun locate(globalIndex: Int, versesPerSurah: IntArray): Pair<Int, Int> {
+        var rem = globalIndex.coerceIn(0, TOTAL_VERSES - 1)
+        for (i in versesPerSurah.indices) {
+            val count = versesPerSurah[i]
+            if (rem < count) return (i + 1) to (rem + 1)
+            rem -= count
+        }
+        return versesPerSurah.size to 1
+    }
+
+    fun readCount(ctx: Context): Int =
+        ctx.getSharedPreferences("khatm", Context.MODE_PRIVATE).getInt("pos", 0)
+
+    fun markRead(ctx: Context, p: Prefs, pos: Int): Int {
+        val sp = ctx.getSharedPreferences("khatm", Context.MODE_PRIVATE)
+        val next = maxOf(sp.getInt("pos", 0), pos.coerceIn(0, TOTAL_VERSES))
+        sp.edit().putInt("pos", next).apply()
+        return next
+    }
+
+    fun reset(ctx: Context) {
+        ctx.getSharedPreferences("khatm", Context.MODE_PRIVATE).edit()
+            .putInt("pos", 0)
+            .putString("start", LocalDate.now().toString())
+            .apply()
+    }
+
+    fun dailyTarget(ctx: Context, days: Int = 30): Int {
+        val sp = ctx.getSharedPreferences("khatm", Context.MODE_PRIVATE)
+        val start = runCatching { LocalDate.parse(sp.getString("start", "")) }.getOrElse {
+            val now = LocalDate.now()
+            sp.edit().putString("start", now.toString()).apply()
+            now
+        }
+        val elapsed = ChronoUnit.DAYS.between(start, LocalDate.now()).toInt().coerceAtLeast(0)
+        val remainingDays = (days - elapsed).coerceAtLeast(1)
+        val remaining = (TOTAL_VERSES - readCount(ctx)).coerceAtLeast(0)
+        return (remaining + remainingDays - 1) / remainingDays
     }
 }
 
 private fun percent(ctx: Context, pos: Int): String {
-    val pct = pos * 100f / Khatm.TOTAL
-    return if (pct < 10) "%.1f%%".format(ctx.appLocale(), pct) else "%d%%".format(ctx.appLocale(), pct.toInt())
+    val pct = ((pos.coerceIn(0, Khatm.TOTAL_VERSES) * 100f) / Khatm.TOTAL_VERSES).toInt()
+    return "$pct%"
+}
+
+private fun ayahUrl(reciter: String, surahId: Int, ayah: Int): String =
+    "https://everyayah.com/data/$reciter/%03d%03d.mp3".format(surahId, ayah)
+
+@Composable
+fun QuranScreen(p: Prefs) {
+    val ctx = LocalContext.current
+    val chapters = remember(ctx) { QuranData.chapters(ctx) }
+    val verses = remember(chapters) { chapters.map { it.verses }.toIntArray() }
+    var tab by remember { mutableIntStateOf(0) }
+    var openChapter by remember { mutableStateOf<Int?>(null) }
+    var openStartAyah by remember { mutableIntStateOf(1) }
+    var openAutoPlay by remember { mutableStateOf(false) }
+    var openKhatm by remember { mutableStateOf(false) }
+    var khatmPos by remember { mutableIntStateOf(Khatm.readCount(ctx)) }
+    var themeIdx by remember { mutableIntStateOf(loadPaperThemeIndex(ctx)) }
+
+    val activeId = openChapter
+    if (activeId != null && chapters.isNotEmpty()) {
+        val chapter = chapters.firstOrNull { it.id == activeId } ?: chapters.first()
+        QuranReader(
+            p = p,
+            c = chapter,
+            chapters = chapters,
+            verses = verses,
+            startAyah = openStartAyah,
+            autoPlayOnOpen = openAutoPlay,
+            khatm = openKhatm,
+            themeIdx = themeIdx,
+            onThemeChange = { idx ->
+                themeIdx = idx
+                savePaperThemeIndex(ctx, idx)
+            },
+            onBack = {
+                openChapter = null
+                openAutoPlay = false
+                khatmPos = Khatm.readCount(ctx)
+            },
+            onOpen = { nextId, autoPlay ->
+                openChapter = nextId
+                openStartAyah = 1
+                openAutoPlay = autoPlay
+            },
+        )
+        return
+    }
+
+    val isAr = ctx.isArabic()
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        PrimaryTabRow(selectedTabIndex = tab) {
+            Tab(
+                selected = tab == 0,
+                onClick = { tab = 0 },
+                text = { Text(if (isAr) "السور" else "Surahs") },
+            )
+            Tab(
+                selected = tab == 1,
+                onClick = {
+                    tab = 1
+                    khatmPos = Khatm.readCount(ctx)
+                },
+                text = { Text(if (isAr) "الختمة" else "Khatm") },
+            )
+        }
+
+        if (tab == 0) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(vertical = 8.dp),
+            ) {
+                items(chapters, key = { it.id }) { ch ->
+                    ListItem(
+                        headlineContent = {
+                            Text(
+                                text = "${ch.id}. ${ch.title()}",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        },
+                        supportingContent = {
+                            Text(
+                                text = buildString {
+                                    if (ch.nameEn.isNotBlank()) append("${ch.nameEn} · ")
+                                    append(pluralStringResource(R.plurals.ayahs, ch.verses, ch.verses))
+                                },
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        modifier = Modifier.clickable {
+                            openChapter = ch.id
+                            openStartAyah = 1
+                            openAutoPlay = false
+                            openKhatm = false
+                        },
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                }
+            }
+        } else {
+            val (nextSurah, nextAyah) = remember(khatmPos, verses) {
+                if (verses.isNotEmpty()) Khatm.locate(khatmPos, verses) else 1 to 1
+            }
+            val progress = (khatmPos.toFloat() / Khatm.TOTAL_VERSES).coerceIn(0f, 1f)
+            val daily = remember(khatmPos) { Khatm.dailyTarget(ctx, 30) }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = if (isAr) "تقدم الختمة" else "Khatm Progress",
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                        LinearProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
+                        )
+                        Text(
+                            text = "${percent(ctx, khatmPos)} (${khatmPos} / ${Khatm.TOTAL_VERSES})",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Text(
+                            text = if (isAr) "الورد اليومي المقترح: $daily آية" else "Daily target: $daily ayahs",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Button(
+                            onClick = {
+                                openChapter = nextSurah
+                                openStartAyah = nextAyah
+                                openAutoPlay = false
+                                openKhatm = true
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                            ),
+                        ) {
+                            Text(if (isAr) "متابعة القراءة" else "Continue Reading")
+                        }
+                        TextButton(
+                            onClick = {
+                                Khatm.reset(ctx)
+                                khatmPos = 0
+                            },
+                            modifier = Modifier.align(Alignment.End),
+                        ) {
+                            Text(if (isAr) "إعادة البداية" else "Reset")
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
-private fun Reader(
+private fun QuranReader(
     p: Prefs,
+    c: Chapter,
     chapters: List<Chapter>,
-    surah: Int,
+    verses: IntArray,
     startAyah: Int,
-    khatm: Boolean,
     autoPlayOnOpen: Boolean,
-    paperIndex: Int,
-    onPaperChange: (Int) -> Unit,
-    onOpen: (Int, Boolean) -> Unit,
+    khatm: Boolean,
+    themeIdx: Int,
+    onThemeChange: (Int) -> Unit,
     onBack: () -> Unit,
+    onOpen: (Int, Boolean) -> Unit,
 ) {
-    BackHandler(onBack = onBack)
     val ctx = LocalContext.current
-    val c = chapters[surah - 1]
-    val verses = remember(chapters) { chapters.map { it.verses } }
-    val arabicUi = ctx.isArabic()
-    val paper = PAPER_THEMES[paperIndex.coerceIn(0, PAPER_THEMES.lastIndex)]
-    val ayahs by produceState<List<Ayah>?>(null, c.id) { value = withContext(Dispatchers.IO) { Quran.ayahs(ctx, c.id) } }
-    var playing by remember { mutableStateOf<Int?>(null) }
-    var khatmPos by remember { mutableIntStateOf(p.khatmPos) }
+    val isAr = ctx.isArabic()
+    val paper = PAPER_THEMES[themeIdx.coerceIn(0, PAPER_THEMES.lastIndex)]
     val list = rememberLazyListState()
+    var ayahs by remember(c.id) { mutableStateOf<List<String>?>(null) }
+    var playing by remember(c.id) { mutableStateOf<Int?>(null) }
+    var khatmPos by remember { mutableIntStateOf(Khatm.readCount(ctx)) }
 
     val audioAttrs = remember {
         AudioAttributes.Builder()
@@ -344,9 +438,9 @@ private fun Reader(
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
             .build()
     }
-    var activePlayer by remember { mutableStateOf(MediaPlayer()) }
-    var nextPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
-    var nextReadyFor by remember { mutableIntStateOf(-1) }
+    var activePlayer by remember(c.id) { mutableStateOf(MediaPlayer()) }
+    var nextPlayer by remember(c.id) { mutableStateOf<MediaPlayer?>(null) }
+    var nextReadyFor by remember(c.id) { mutableIntStateOf(-1) }
 
     fun releaseNext() {
         runCatching { nextPlayer?.release() }
@@ -355,30 +449,22 @@ private fun Reader(
     }
 
     fun stopAll() {
-        runCatching { activePlayer.reset() }
-        releaseNext()
         playing = null
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            runCatching { activePlayer.release() }
-            releaseNext()
+        releaseNext()
+        runCatching {
+            if (activePlayer.isPlaying) activePlayer.stop()
+            activePlayer.reset()
         }
     }
 
-    fun ayahUrl(s: Int, a: Int) = "https://everyayah.com/data/${p.reciter}/%03d%03d.mp3".format(s, a)
-
-    lateinit var playAyah: (Int) -> Unit
-
     fun preloadNext(nextAyah: Int) {
-        releaseNext()
         if (nextAyah > c.verses) return
+        releaseNext()
         val mp = MediaPlayer()
         nextPlayer = mp
         runCatching {
             mp.setAudioAttributes(audioAttrs)
-            mp.setDataSource(ayahUrl(c.id, nextAyah))
+            mp.setDataSource(ayahUrl(p.reciter, c.id, nextAyah))
             mp.setOnPreparedListener {
                 if (nextPlayer === mp) nextReadyFor = nextAyah
             }
@@ -387,8 +473,12 @@ private fun Reader(
                 true
             }
             mp.prepareAsync()
+        }.onFailure {
+            if (nextPlayer === mp) releaseNext()
         }
     }
+
+    lateinit var playAyah: (Int) -> Unit
 
     fun onAyahDone(finished: Int) {
         val next = finished + 1
@@ -425,7 +515,7 @@ private fun Reader(
             playing = n
             runCatching {
                 activePlayer.setAudioAttributes(audioAttrs)
-                activePlayer.setDataSource(ayahUrl(c.id, n))
+                activePlayer.setDataSource(ayahUrl(p.reciter, c.id, n))
                 activePlayer.setOnPreparedListener {
                     it.start()
                     preloadNext(n + 1)
@@ -437,31 +527,252 @@ private fun Reader(
                     true
                 }
                 activePlayer.prepareAsync()
+            }.onFailure {
+                playing = null
+                Toast.makeText(ctx, ctx.getString(R.string.audio_error), Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    BackHandler {
+        stopAll()
+        onBack()
+    }
+
+    DisposableEffect(c.id) {
+        onDispose {
+            releaseNext()
+            runCatching { activePlayer.release() }
+        }
+    }
+
+    LaunchedEffect(c.id) {
+        ayahs = withContext(Dispatchers.IO) { QuranData.surahAyahs(ctx, c.id) }
     }
 
     LaunchedEffect(ayahs) {
         if (ayahs != null && startAyah > 1) list.scrollToItem(startAyah)
         if (ayahs != null && autoPlayOnOpen && playing == null) playAyah(1)
     }
-    LaunchedEffect(playing) { playing?.let { list.animateScrollToItem(it) } }
-    if (khatm) LaunchedEffect(ayahs) {
-        if (ayahs != null) snapshotFlow { list.firstVisibleItemIndex }.collect {
-            khatmPos = Khatm.markRead(ctx, p, Khatm.index(c.id, it.coerceAtLeast(1), verses))
+
+    LaunchedEffect(playing) {
+        playing?.let { list.animateScrollToItem(it) }
+    }
+
+    if (khatm) {
+        LaunchedEffect(ayahs) {
+            if (ayahs != null) {
+                snapshotFlow { list.firstVisibleItemIndex }.collect {
+                    khatmPos = Khatm.markRead(ctx, p, Khatm.index(c.id, it.coerceAtLeast(1), verses))
+                }
+            }
         }
     }
 
-    Column(Modifier.fillMaxSize().background(paper.bg).statusBarsPadding()) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(paper.bg)
+            .statusBarsPadding(),
+    ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = {
+                stopAll()
+                onBack()
+            }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = paper.text)
             }
             Column(Modifier.weight(1f)) {
                 Text(c.title(), style = MaterialTheme.typography.titleLarge, color = paper.text)
                 Text(
-                    if (khatm) stringResource(R.string.khatm_reading, percent(ctx, khatmPos.coerceAtLeast(0)))
-                    else pluralStringResource(R.plurals.ayahs,
+                    text = if (khatm) {
+                        stringResource(R.string.khatm_reading, percent(ctx, khatmPos.coerceAtLeast(0)))
+                    } else {
+                        pluralStringResource(R.plurals.ayahs, c.verses, c.verses)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = paper.muted,
+                )
+            }
+            IconButton(onClick = {
+                if (playing != null) stopAll() else playAyah(1)
+            }) {
+                Icon(
+                    imageVector = if (playing != null) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                    contentDescription = if (isAr) "تشغيل / إيقاف" else "Play / Stop",
+                    tint = paper.accent,
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PAPER_THEMES.forEachIndexed { idx, theme ->
+                val selected = idx == themeIdx
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(if (selected) paper.surface else Color.Transparent)
+                        .border(
+                            width = if (selected) 1.5.dp else 1.dp,
+                            color = if (selected) paper.accent else paper.divider,
+                            shape = RoundedCornerShape(20.dp),
+                        )
+                        .clickable { onThemeChange(idx) }
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(14.dp)
+                            .clip(CircleShape)
+                            .background(theme.bg)
+                            .border(1.dp, theme.accent, CircleShape),
+                    )
+                    Text(
+                        text = if (isAr) theme.labelAr else theme.labelEn,
+                        fontSize = 11.sp,
+                        color = paper.text,
+                    )
+                }
+            }
+        }
+
+        val loaded = ayahs
+        if (loaded == null) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = paper.accent)
+            }
+        } else {
+            LazyColumn(
+                state = list,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                item(key = "banner") {
+                    MushafBanner(c = c, paper = paper)
+                }
+
+                itemsIndexed(loaded, key = { index, _ -> index + 1 }) { index, text ->
+                    val ayahNum = index + 1
+                    val isPlaying = playing == ayahNum
+                    Surface(
+                        color = if (isPlaying) paper.surface else Color.Transparent,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                if (isPlaying) stopAll() else playAyah(ayahNum)
+                            },
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                text = "$text ﴿$ayahNum﴾",
+                                fontFamily = QuranFont,
+                                fontSize = 24.sp,
+                                lineHeight = 46.sp,
+                                color = paper.text,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                    HorizontalDivider(color = paper.divider.copy(alpha = 0.55f))
+                }
+
+                item(key = "nav") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        if (c.id > 1) {
+                            TextButton(onClick = {
+                                stopAll()
+                                onOpen(c.id - 1, false)
+                            }) {
+                                Text(if (isAr) "السورة السابقة" else "Previous", color = paper.accent)
+                            }
+                        } else {
+                            Box(Modifier.size(1.dp))
+                        }
+                        if (c.id < chapters.size) {
+                            TextButton(onClick = {
+                                stopAll()
+                                onOpen(c.id + 1, false)
+                            }) {
+                                Text(if (isAr) "السورة التالية" else "Next", color = paper.accent)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MushafBanner(c: Chapter, paper: PaperTheme) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(64.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(paper.surface),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val stroke = Stroke(width = 2.dp.toPx())
+                drawRect(
+                    color = paper.accent.copy(alpha = 0.7f),
+                    topLeft = Offset(6.dp.toPx(), 6.dp.toPx()),
+                    size = androidx.compose.ui.geometry.Size(
+                        size.width - 12.dp.toPx(),
+                        size.height - 12.dp.toPx(),
+                    ),
+                    style = stroke,
+                )
+            }
+            Text(
+                text = "سُورَةُ ${c.title()}",
+                fontFamily = QuranFont,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                color = paper.text,
+            )
+        }
+        if (c.id != 1 && c.id != 9) {
+            Text(
+                text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ",
+                fontFamily = QuranFont,
+                fontSize = 22.sp,
+                color = paper.accent,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
